@@ -1,0 +1,5 @@
+product_id,product_name,product_type,destination_country,destination_city,trip_days,base_price_twd,is_active
+P00001,東京5日自由行,自由行,日本,東京,5,30000,Y
+P00002,曼谷4日團體旅遊,團體旅遊,泰國,曼谷,4,28000,Y
+P00003,沖繩3日機加酒,自由行,日本,沖繩,3,24000,Y
+P00004,巴黎8日團體旅遊,團體旅遊,法國,巴黎,8,98000,N
