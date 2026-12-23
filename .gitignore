@@ -1,0 +1,19 @@
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# MS Office temporary lock files
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# Regenerable large warehouse binaries & CSV exports (rebuilt via pipeline CLI)
+# Note: idempotency_proof.json and dq_checks_results.json remain tracked in Git.
+part_a/output/*.db
+part_a/output/*.db-wal
+part_a/output/*.db-shm
+part_a/output/csv/

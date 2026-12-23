@@ -1,0 +1,205 @@
+{
+  "idempotency_passed": true,
+  "checks": {
+    "after_day3_rerun": true,
+    "after_day2_double_rerun": true,
+    "after_day1_out_of_order_replay": true,
+    "after_dimensions_rerun": true
+  },
+  "baseline_snapshot": {
+    "fact_order": {
+      "row_count": 111970,
+      "distinct_order_ids": 111970,
+      "sum_gross_twd": 30514924554.45,
+      "sum_discount_twd": 53047300.0,
+      "sum_net_twd": 30461877254.45
+    },
+    "fact_order_quarantine": {
+      "row_count": 90,
+      "sum_raw_gross_twd": 10977507382.69,
+      "sum_estimated_corrected_twd": 23108759.44
+    },
+    "total_unique_orders": 112060,
+    "status_breakdown": [
+      {
+        "order_status": "cancelled",
+        "cnt": 14849,
+        "sum_gross_twd": 4061433596.7,
+        "sum_net_twd": 4054402896.7
+      },
+      {
+        "order_status": "completed",
+        "cnt": 29611,
+        "sum_gross_twd": 8037487889.0,
+        "sum_net_twd": 8023501939.0
+      },
+      {
+        "order_status": "created",
+        "cnt": 17800,
+        "sum_gross_twd": 4856785830.37,
+        "sum_net_twd": 4848330980.37
+      },
+      {
+        "order_status": "paid",
+        "cnt": 49710,
+        "sum_gross_twd": 13559217238.38,
+        "sum_net_twd": 13535641438.38
+      }
+    ],
+    "table_counts": {
+      "dim_date": 365,
+      "dim_product": 419,
+      "dim_member": 8799,
+      "stg_orders_raw": 113990
+    },
+    "foreign_key_violations": 0,
+    "table_hashes": {
+      "fact_order_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a",
+      "fact_order_quarantine_sha256": "fd1f88c1b93e8ce27fde95152c8b7d3303c607866faa1a3f46ab5f7321f26658",
+      "dim_member_sha256": "15c228f8ddd9510d46f94ee5b4abdc50594deaa7c6850430a8255c6dd3ca78ee",
+      "dim_product_sha256": "305335a8eb4a0491bb13a2d2d0f5d8277a92078125a721e820e1941c951fa51a",
+      "dim_date_sha256": "d6f5777af66a819a25fa2f80c9810c4f1fa865da0147a66c142ad4c63e6429fb"
+    },
+    "audit_counts": {
+      "dq_anomaly_log": 1030,
+      "etl_batch_audit": 4
+    }
+  },
+  "final_snapshot_after_all_reruns": {
+    "fact_order": {
+      "row_count": 111970,
+      "distinct_order_ids": 111970,
+      "sum_gross_twd": 30514924554.45,
+      "sum_discount_twd": 53047300.0,
+      "sum_net_twd": 30461877254.45
+    },
+    "fact_order_quarantine": {
+      "row_count": 90,
+      "sum_raw_gross_twd": 10977507382.69,
+      "sum_estimated_corrected_twd": 23108759.44
+    },
+    "total_unique_orders": 112060,
+    "status_breakdown": [
+      {
+        "order_status": "cancelled",
+        "cnt": 14849,
+        "sum_gross_twd": 4061433596.7,
+        "sum_net_twd": 4054402896.7
+      },
+      {
+        "order_status": "completed",
+        "cnt": 29611,
+        "sum_gross_twd": 8037487889.0,
+        "sum_net_twd": 8023501939.0
+      },
+      {
+        "order_status": "created",
+        "cnt": 17800,
+        "sum_gross_twd": 4856785830.37,
+        "sum_net_twd": 4848330980.37
+      },
+      {
+        "order_status": "paid",
+        "cnt": 49710,
+        "sum_gross_twd": 13559217238.38,
+        "sum_net_twd": 13535641438.38
+      }
+    ],
+    "table_counts": {
+      "dim_date": 365,
+      "dim_product": 419,
+      "dim_member": 8799,
+      "stg_orders_raw": 113990
+    },
+    "foreign_key_violations": 0,
+    "table_hashes": {
+      "fact_order_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a",
+      "fact_order_quarantine_sha256": "fd1f88c1b93e8ce27fde95152c8b7d3303c607866faa1a3f46ab5f7321f26658",
+      "dim_member_sha256": "15c228f8ddd9510d46f94ee5b4abdc50594deaa7c6850430a8255c6dd3ca78ee",
+      "dim_product_sha256": "305335a8eb4a0491bb13a2d2d0f5d8277a92078125a721e820e1941c951fa51a",
+      "dim_date_sha256": "d6f5777af66a819a25fa2f80c9810c4f1fa865da0147a66c142ad4c63e6429fb"
+    },
+    "audit_counts": {
+      "dq_anomaly_log": 1030,
+      "etl_batch_audit": 8
+    }
+  },
+  "rerun_batch_metrics": [
+    {
+      "batch_name": "day3_rerun_1",
+      "source_file": "orders_incremental_day3.csv",
+      "raw_rows": 4635,
+      "deduped_rows": 4620,
+      "within_batch_dups": 15,
+      "inserted_fact": 0,
+      "updated_fact": 0,
+      "noop_idempotent": 4600,
+      "ignored_stale": 0,
+      "blocked_transition": 20,
+      "quarantined_upserted": 0,
+      "quarantined_noop": 0,
+      "post_fact_rows": 111970,
+      "post_quarantine_rows": 90,
+      "post_fact_gross_twd": 30514924554.45,
+      "post_fact_net_twd": 30461877254.45,
+      "post_fact_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a"
+    },
+    {
+      "batch_name": "day2_rerun_1",
+      "source_file": "orders_incremental_day2.csv",
+      "raw_rows": 4700,
+      "deduped_rows": 4685,
+      "within_batch_dups": 15,
+      "inserted_fact": 0,
+      "updated_fact": 0,
+      "noop_idempotent": 4660,
+      "ignored_stale": 25,
+      "blocked_transition": 0,
+      "quarantined_upserted": 0,
+      "quarantined_noop": 0,
+      "post_fact_rows": 111970,
+      "post_quarantine_rows": 90,
+      "post_fact_gross_twd": 30514924554.45,
+      "post_fact_net_twd": 30461877254.45,
+      "post_fact_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a"
+    },
+    {
+      "batch_name": "day2_rerun_2",
+      "source_file": "orders_incremental_day2.csv",
+      "raw_rows": 4700,
+      "deduped_rows": 4685,
+      "within_batch_dups": 15,
+      "inserted_fact": 0,
+      "updated_fact": 0,
+      "noop_idempotent": 4660,
+      "ignored_stale": 25,
+      "blocked_transition": 0,
+      "quarantined_upserted": 0,
+      "quarantined_noop": 0,
+      "post_fact_rows": 111970,
+      "post_quarantine_rows": 90,
+      "post_fact_gross_twd": 30514924554.45,
+      "post_fact_net_twd": 30461877254.45,
+      "post_fact_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a"
+    },
+    {
+      "batch_name": "day1_replay_after_day3",
+      "source_file": "orders_incremental_day1.csv",
+      "raw_rows": 4615,
+      "deduped_rows": 4600,
+      "within_batch_dups": 15,
+      "inserted_fact": 0,
+      "updated_fact": 0,
+      "noop_idempotent": 4599,
+      "ignored_stale": 0,
+      "blocked_transition": 0,
+      "quarantined_upserted": 0,
+      "quarantined_noop": 1,
+      "post_fact_rows": 111970,
+      "post_quarantine_rows": 90,
+      "post_fact_gross_twd": 30514924554.45,
+      "post_fact_net_twd": 30461877254.45,
+      "post_fact_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a"
+    }
+  ]
+}

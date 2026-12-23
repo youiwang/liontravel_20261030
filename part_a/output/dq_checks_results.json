@@ -1,0 +1,253 @@
+[
+  {
+    "code": "DQ-01",
+    "title": "order_created_at mixed timezone & format distribution (UTC Z vs slash naive vs +08:00)",
+    "rows": [
+      {
+        "ts_format": "ISO_PLUS08",
+        "raw_rows": 107880,
+        "unique_orders": 106058,
+        "utc_midnight_shifted_rows": 0
+      },
+      {
+        "ts_format": "SLASH_NAIVE",
+        "raw_rows": 3061,
+        "unique_orders": 3001,
+        "utc_midnight_shifted_rows": 0
+      },
+      {
+        "ts_format": "UTC_Z",
+        "raw_rows": 3049,
+        "unique_orders": 3001,
+        "utc_midnight_shifted_rows": 1005
+      }
+    ]
+  },
+  {
+    "code": "DQ-02",
+    "title": "Currency non-standard alias 'NTD' (rows, unique orders, TWD gross sum)",
+    "rows": [
+      {
+        "raw_rows": 204,
+        "unique_orders": 200,
+        "sum_twd": 51873515.0
+      }
+    ]
+  },
+  {
+    "code": "DQ-03",
+    "title": "Within-file duplicate order_id pairs (retry / re-delivery within same batch)",
+    "rows": [
+      {
+        "source_file": "orders_base.csv",
+        "duplicate_order_groups": 40,
+        "redundant_rows": 40
+      },
+      {
+        "source_file": "orders_incremental_day1.csv",
+        "duplicate_order_groups": 15,
+        "redundant_rows": 15
+      },
+      {
+        "source_file": "orders_incremental_day2.csv",
+        "duplicate_order_groups": 15,
+        "redundant_rows": 15
+      },
+      {
+        "source_file": "orders_incremental_day3.csv",
+        "duplicate_order_groups": 15,
+        "redundant_rows": 15
+      }
+    ]
+  },
+  {
+    "code": "DQ-04",
+    "title": "Out-of-order stale events in day2 (incoming updated_at_tw < already-loaded day1 updated_at_tw)",
+    "rows": [
+      {
+        "stale_event_rows": 25,
+        "unique_orders": 25,
+        "prev_status": "cancelled",
+        "stale_incoming_status": "paid",
+        "impacted_twd_if_reverted": 7431121.34
+      }
+    ]
+  },
+  {
+    "code": "DQ-05",
+    "title": "Late-arriving historical NEW orders in day2 (created in June, arrived in July 2 batch)",
+    "rows": [
+      {
+        "late_new_orders": 60,
+        "min_order_date": "2026-06-10",
+        "max_order_date": "2026-06-24",
+        "sum_twd": 15888456.06,
+        "orders_with_jun30_scd2_change": 6
+      }
+    ]
+  },
+  {
+    "code": "DQ-06",
+    "title": "coupon_discount = -1.0 sentinel values",
+    "rows": [
+      {
+        "raw_rows": 305,
+        "unique_orders": 300,
+        "min_val": -1.0,
+        "max_val": -1.0
+      }
+    ]
+  },
+  {
+    "code": "DQ-07",
+    "title": "Orphan product_id not in products.csv (P9xxxx)",
+    "rows": [
+      {
+        "raw_rows": 121,
+        "unique_orders": 120,
+        "unique_orphan_products": 118,
+        "sum_twd": 32930494.54
+      }
+    ]
+  },
+  {
+    "code": "DQ-08",
+    "title": "[PENDING BUSINESS] 1000x inflated amount outliers (price_ratio > 10x base_price * qty)",
+    "rows": [
+      {
+        "raw_rows": 41,
+        "unique_orders": 40,
+        "min_ratio": 862.97,
+        "max_ratio": 1240.71,
+        "raw_sum_twd": 10989626515.62,
+        "div1000_sum_twd": 10989626.52
+      }
+    ]
+  },
+  {
+    "code": "DQ-09",
+    "title": "[PENDING BUSINESS] Negative amount orders by status",
+    "rows": [
+      {
+        "order_status": "cancelled",
+        "unique_orders": 9,
+        "raw_sum_twd": -3010347.15,
+        "abs_sum_twd": 3010347.15
+      },
+      {
+        "order_status": "completed",
+        "unique_orders": 14,
+        "raw_sum_twd": -2902097.2,
+        "abs_sum_twd": 2902097.2
+      },
+      {
+        "order_status": "created",
+        "unique_orders": 10,
+        "raw_sum_twd": -2452338.35,
+        "abs_sum_twd": 2452338.35
+      },
+      {
+        "order_status": "paid",
+        "unique_orders": 17,
+        "raw_sum_twd": -3754350.22,
+        "abs_sum_twd": 3754350.22
+      }
+    ]
+  },
+  {
+    "code": "DQ-10",
+    "title": "[PENDING BUSINESS] Forward-timestamp illegal transition: cancelled -> paid (day3)",
+    "rows": [
+      {
+        "transition_events": 20,
+        "unique_orders": 20,
+        "orders_past_departure": 6,
+        "gross_twd": 5433410.88,
+        "net_twd": 5424860.88
+      }
+    ]
+  },
+  {
+    "code": "DQ-11",
+    "title": "[PENDING BUSINESS] members.csv duplicate (member_id, extract_date) conflicting member_level",
+    "rows": [
+      {
+        "conflicting_member_dates": 30,
+        "raw_conflicting_rows": 60,
+        "impacted_clean_orders": 429,
+        "impacted_clean_gross_twd": 117753884.75
+      }
+    ]
+  },
+  {
+    "code": "DQ-12",
+    "title": "members.csv sentinel birth_date = '1900-01-01' (recoverable vs unrecoverable)",
+    "rows": [
+      {
+        "raw_sentinel_rows": 80,
+        "unique_members_affected": 80,
+        "recoverable_from_other_snapshot": 17,
+        "unrecoverable_set_null": 63
+      }
+    ]
+  },
+  {
+    "code": "DQ-13",
+    "title": "members.csv sentinel city = 'N/A' (and regression from real city -> N/A)",
+    "rows": [
+      {
+        "raw_na_rows": 70,
+        "unique_members_with_na": 70,
+        "also_have_real_city": 10,
+        "regression_real_to_na_members": 2
+      }
+    ]
+  },
+  {
+    "code": "DQ-14",
+    "title": "members.csv redundant no-change snapshots suppressed by SCD2",
+    "rows": [
+      {
+        "total_dedup_snapshots": 9000,
+        "suppressed_no_change_snapshots": 201,
+        "final_dim_member_scd2_rows": 8799
+      }
+    ]
+  },
+  {
+    "code": "DQ-15",
+    "title": "[PENDING BUSINESS] 'completed' status occurring before departure_date (revenue recognition semantics)",
+    "rows": [
+      {
+        "completed_clean_orders": 29611,
+        "completed_total_twd": 8037487889.0,
+        "completed_before_departure_cnt": 25584,
+        "completed_before_departure_twd": 6918912019.02,
+        "completed_future_dep_after_0703_cnt": 22534,
+        "completed_future_dep_after_0703_twd": 6069767673.9
+      }
+    ]
+  },
+  {
+    "code": "DQ-16",
+    "title": "Orders referencing inactive products (products.is_active = 'N'), incl. July new orders",
+    "rows": [
+      {
+        "total_clean_orders_inactive_prod": 6723,
+        "total_twd": 1893151584.31,
+        "july_new_orders_inactive_prod": 731,
+        "july_new_orders_twd": 203380747.53
+      }
+    ]
+  },
+  {
+    "code": "DQ-17",
+    "title": "FX coverage proof: order_date_tw vs updated_date_tw for USD/JPY orders",
+    "rows": [
+      {
+        "missing_fx_on_order_date": 0,
+        "missing_fx_on_updated_date": 1859
+      }
+    ]
+  }
+]
