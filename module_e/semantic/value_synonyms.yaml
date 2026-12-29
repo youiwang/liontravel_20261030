@@ -1,0 +1,66 @@
+# Module E｜值域白名單、欄位業務字典與同義詞映射（Value & Synonym Metadata）
+# 資料實測來源：candidate_package/module_E/warehouse/*.csv
+version: "1.0.0"
+
+dataset_scope:
+  date_range:
+    min_full_date: "2026-05-01"
+    max_full_date: "2026-06-30"
+    years_present: [2026]
+    months_present: [5, 6]
+  row_counts:
+    fact_order: 20000
+    dim_date: 61
+    dim_member: 580
+    dim_member_distinct_ids: 500
+    dim_member_multi_version_ids: 80
+    dim_product: 100
+
+enumerated_domains:
+  order_status:
+    allowed_values: ["paid", "completed", "cancelled"]
+    synonyms:
+      "已付款": "paid"
+      "已完成": "completed"
+      "已取消": "cancelled"
+      "退單": "cancelled"
+      "未取消": ["paid", "completed"]
+
+  member_level_at_order:
+    allowed_values: ["一般", "銀卡", "金卡", "白金"]
+    synonyms:
+      "一般會員": "一般"
+      "銀卡會員": "銀卡"
+      "金卡會員": "金卡"
+      "白金會員": "白金"
+      "白金卡": "白金"
+      "高等級會員": ["金卡", "白金"]
+
+  member_city_at_order:
+    allowed_values: ["台北市", "新北市", "桃園市", "台中市", "台南市", "高雄市"]
+    synonyms:
+      "台北": "台北市"
+      "新北": "新北市"
+      "桃園": "桃園市"
+      "台中": "台中市"
+      "台南": "台南市"
+      "高雄": "高雄市"
+
+  product_type:
+    allowed_values: ["團體旅遊", "自由行", "機票", "訂房"]
+    synonyms:
+      "跟團": "團體旅遊"
+      "團旅": "團體旅遊"
+      "機加酒": "自由行"
+      "住宿": "訂房"
+      "飯店": "訂房"
+
+  destination_country:
+    allowed_values: ["台灣", "日本", "韓國", "泰國", "越南", "法國"]
+    warning: "實測 dim_product 100 筆商品中，有 90 筆 product_name 前綴（如『泰國行程1』）與 destination_country（如『日本』）不一致；查詢目的地國別一律篩選 destination_country，嚴禁以 product_name LIKE 推斷。"
+
+  is_weekend:
+    allowed_values: ["Y", "N"]
+    label_mapping:
+      "Y": "週末（週六、週日，weekday IN (6, 7)）"
+      "N": "平日（週一至週五，weekday IN (1..5)）"

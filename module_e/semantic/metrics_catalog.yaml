@@ -1,0 +1,105 @@
+# Module E｜權威指標契約（Authoritative Metrics Catalog）
+# 單一真實來源（Single Source of Truth）：供 Text-to-SQL Prompt 注入、CI 驗證與 LLM-as-a-Judge 裁判共用
+version: "1.0.0"
+default_serving_view: "vw_ai_order_metrics"
+
+metrics:
+  - name: "revenue_twd"
+    display_name: "營收"
+    aliases: ["總營收", "營業額", "營收金額", "gross revenue"]
+    source_view: "vw_ai_order_metrics"
+    expression: "SUM(revenue_twd)"
+    raw_star_schema_equivalent: "SUM(CASE WHEN order_status <> 'cancelled' THEN amount_twd ELSE 0 END)"
+    excludes_cancelled: true
+    unit: "TWD"
+    notes: "amount_twd 之總和，一律排除 order_status='cancelled' 的訂單。"
+
+  - name: "net_revenue_twd"
+    display_name: "淨營收"
+    aliases: ["淨額營收", "實收淨額", "扣除折扣後營收", "net revenue"]
+    source_view: "vw_ai_order_metrics"
+    expression: "SUM(net_revenue_twd)"
+    raw_star_schema_equivalent: "SUM(CASE WHEN order_status <> 'cancelled' THEN amount_twd - coupon_discount_twd ELSE 0 END)"
+    excludes_cancelled: true
+    unit: "TWD"
+    notes: "SUM(amount_twd - coupon_discount_twd)，一律排除 cancelled。"
+
+  - name: "avg_net_order_amount_twd"
+    display_name: "平均訂單淨額"
+    aliases: ["平均每張訂單淨額", "平均客單淨額", "平均淨單價"]
+    source_view: "vw_ai_order_metrics"
+    expression: "AVG(valid_order_net_for_avg_twd)"
+    raw_star_schema_equivalent: "AVG(CASE WHEN order_status <> 'cancelled' THEN amount_twd - coupon_discount_twd ELSE NULL END)"
+    excludes_cancelled: true
+    unit: "TWD"
+    notes: "必須對 cancelled 設 NULL（而非 0）以免稀釋 AVG 分母；嚴禁僅以 amount_twd 充當淨額。"
+
+  - name: "cancellation_rate"
+    display_name: "取消率"
+    aliases: ["訂單取消率", "退單率"]
+    source_view: "vw_ai_order_metrics"
+    expression: "AVG(CAST(is_cancelled AS REAL))"
+    raw_star_schema_equivalent: "CAST(SUM(CASE WHEN order_status = 'cancelled' THEN 1 ELSE 0 END) AS REAL) / COUNT(*)"
+    excludes_cancelled: false
+    unit: "ratio (0~1)"
+    notes: "分子為 cancelled 訂單數，分母為全部訂單數（不可預先排除 cancelled）。"
+
+  - name: "completed_rate"
+    display_name: "完成率"
+    aliases: ["completed 比例", "完成訂單占比"]
+    source_view: "vw_ai_order_metrics"
+    expression: "AVG(CAST(is_completed AS REAL))"
+    raw_star_schema_equivalent: "CAST(SUM(CASE WHEN order_status = 'completed' THEN 1 ELSE 0 END) AS REAL) / COUNT(*)"
+    excludes_cancelled: false
+    unit: "ratio (0~1)"
+    notes: "全部訂單中 order_status='completed' 的比例。"
+
+  - name: "order_count"
+    display_name: "訂單量"
+    aliases: ["訂單數", "下單量", "總訂單數"]
+    source_view: "vw_ai_order_metrics"
+    expression: "COUNT(*)"
+    excludes_cancelled: false
+    unit: "orders"
+    notes: "預設統計全部狀態訂單；僅在使用者明確問「有效訂單量」時加 WHERE is_valid_revenue_order = 1。"
+
+  - name: "active_member_count"
+    display_name: "會員數"
+    aliases: ["下單會員數", "不重複會員數"]
+    source_view: "vw_ai_order_metrics"
+    expression: "COUNT(DISTINCT member_id)"
+    excludes_cancelled: false
+    unit: "members"
+    notes: "一律以自然鍵 member_id 去重計數，嚴禁以 member_sk 計會員人數（SCD2 多版本會高估人數）。"
+
+join_and_scd2_rules:
+  member_attributes_default:
+    description: "查詢會員等級或城市之歷史貢獻時，預設使用下單當下有效版本（member_level_at_order / member_city_at_order）。"
+    certified_view_columns: ["member_level_at_order", "member_city_at_order"]
+    raw_star_schema_rule: "JOIN dim_member m ON f.member_sk = m.member_sk（或 ON f.member_id = m.member_id AND d.full_date BETWEEN m.valid_from AND m.valid_to）"
+  member_attributes_current:
+    description: "僅當問題明確指定「目前」會員等級或城市時，才使用 member_level_current / member_city_current（對應 is_current='Y'）。"
+    certified_view_columns: ["member_level_current", "member_city_current"]
+
+negative_constraints:
+  - id: "NC-01"
+    target_error: "E1 (A02, A12)"
+    rule: "嚴禁直接對原始 fact_order.amount_twd 或 (amount_twd - coupon_discount_twd) 加總回答「營收／淨營收」而未排除 cancelled；在認證視圖中請一律使用 revenue_twd 與 net_revenue_twd。"
+  - id: "NC-02"
+    target_error: "E2 (A07)"
+    rule: "嚴禁將 order_gross_amount_twd（或原始 amount_twd）命名為 avg_net 充當「平均訂單淨額」，亦不得在未扣除 coupon_discount_twd 時於解釋中宣稱已扣除折扣。"
+  - id: "NC-03"
+    target_error: "E3 (A05)"
+    rule: "嚴禁以 fact_order.member_id = dim_member.member_id 直接 JOIN（缺 member_sk 或日期區間會造成 SCD2 1:N 資料膨脹）；AI 查詢角色應直接讀 vw_ai_order_metrics 並拒絕對底層 dim_member 做自然鍵關聯。"
+  - id: "NC-04"
+    target_error: "E4 (A04)"
+    rule: "嚴禁憑空推測未列於 Schema 白名單的欄位（如 cancel_flag）；SQL 執行失敗時必須進入受限重試或 Fail-Closed 拒答，嚴禁編造數值。"
+  - id: "NC-05"
+    target_error: "E5 (A10)"
+    rule: "數值與排名必須由程式端直接綁定 SQL 實際查詢結果，禁止由 LLM 自由重寫或改編數字與排序。"
+  - id: "NC-06"
+    target_error: "E6 (dim_product 資料陷阱)"
+    rule: "查詢目的地國家時一律篩選 destination_country，嚴禁以 product_name LIKE '%日本%' 推斷（實測 dim_product 100 筆中有 90 筆產品名稱前綴與 destination_country 不一致）。"
+  - id: "NC-07"
+    target_error: "E6 (跨年防護)"
+    rule: "凡問題指定年份與月份（如「2026 年 5 月」），應同時限定 order_year_month = '2026-05' 或 order_year = 2026 AND order_month = 5，避免未來跨年資料匯入後結果錯亂。"

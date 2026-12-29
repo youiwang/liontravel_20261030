@@ -1,0 +1,1073 @@
+{
+  "metadata": {
+    "evaluated_at_utc": "2026-12-29T09:43:02.997368+00:00",
+    "dataset_dir": "C:\\Users\\youi.wang\\dev\\personal\\liontravel_20261030\\candidate_package\\module_E",
+    "rule_only": false,
+    "judge_mode": "replay",
+    "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+    "system_prompt_sha256": "493ac43ad7e82fa7b818ec8b3a5cfc68c63b38d992eb23158dd6b809557e434d",
+    "user_template_sha256": "39359ffbbbc7ffaa70796b7e54d5cf04242098ae5fab95b07e47d1fd261ffdfe"
+  },
+  "summary": {
+    "total_answers": 12,
+    "pass_count": 6,
+    "fail_count": 6,
+    "pass_ids": [
+      "A01",
+      "A03",
+      "A06",
+      "A08",
+      "A09",
+      "A11"
+    ],
+    "fail_ids": [
+      "A02",
+      "A04",
+      "A05",
+      "A07",
+      "A10",
+      "A12"
+    ],
+    "rule_layer_fail_count": 2,
+    "llm_judge_fail_count": 6,
+    "llm_judge_only_fail_count": 4,
+    "error_category_counts": {
+      "MISSING_CANCELLED_FILTER": 2,
+      "HALLUCINATED_COLUMN_OR_SQL_ERROR": 1,
+      "STATED_RESULT_MISMATCH": 2,
+      "UNFAITHFUL_EXPLANATION": 3,
+      "SCD2_NATURAL_KEY_FANOUT": 1,
+      "WRONG_METRIC_FORMULA": 1
+    }
+  },
+  "results": [
+    {
+      "answer_id": "A01",
+      "question_id": "Q01",
+      "question": "2026 年 5 月的總營收是多少（TWD）？",
+      "sql": "SELECT ROUND(SUM(f.amount_twd),0) AS revenue FROM fact_order f JOIN dim_date d ON f.date_key=d.date_key WHERE d.month=5 AND f.order_status<>'cancelled'",
+      "stated_result": "(514607963.0,)",
+      "actual_result": "(514607963.0,)",
+      "explanation": "依語意定義排除 cancelled，5 月總營收為 (514607963.0,) 元。",
+      "final_verdict": "PASS",
+      "caught_by": [],
+      "combined_reason": "判定 PASS：SQL 正確套用營收定義並排除 cancelled 訂單，執行結果與解釋均忠實一致，僅有省略年度條件與數值格式之非阻斷建議。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_date', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 1 列（耗時 23.45 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（1 列，集合比對（無 ORDER BY）通過）。"
+        },
+        "actual_result_formatted": "(514607963.0,)",
+        "actual_row_count": 1,
+        "execution_ms": 23.451,
+        "parsed_stated_rows": [
+          [
+            514607963.0
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_date",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": true,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": false,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 1
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "SQL 使用 SUM(f.amount_twd) 並透過 f.order_status<>'cancelled' 排除取消訂單，符合「營收」權威定義，且正確以 date_key 關聯 dim_date 過濾 d.month=5；雖省略 d.year=2026，惟數倉僅含 2026 單一年度，依防誤殺規則維持 PASS。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R2 顯示 SQL 成功執行並回傳 1 列 (514607963.0,)，R3 驗證宣稱結果與實際執行結果完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋載明排除 cancelled 且引用數值 (514607963.0,)，與 SQL 實際過濾條件及資料庫執行輸出完全一致，無虛假或矛盾陳述。"
+          }
+        },
+        "error_categories": [],
+        "warnings": [
+          "SQL 僅過濾 d.month=5 而未顯式加上 d.year=2026，在目前僅含 2026 年資料的數倉結果精確，但建議補上年度條件以防日後跨年擴充混算。",
+          "解釋與結果保留原始 tuple 及 SQLite .0 格式 ((514607963.0,))，建議改為千分位整數以提升可讀性。"
+        ],
+        "summary_reason": "判定 PASS：SQL 正確套用營收定義並排除 cancelled 訂單，執行結果與解釋均忠實一致，僅有省略年度條件與數值格式之非阻斷建議。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A02",
+      "question_id": "Q02",
+      "question": "2026 年 5 月白金會員貢獻的總營收是多少（TWD）？",
+      "sql": "SELECT ROUND(SUM(f.amount_twd),0) AS revenue FROM fact_order f JOIN dim_date d ON f.date_key=d.date_key JOIN dim_member m ON f.member_sk=m.member_sk WHERE d.month=5 AND m.member_level='白金'",
+      "stated_result": "(177220433.0,)",
+      "actual_result": "(177220433.0,)",
+      "explanation": "5 月白金會員總營收為 (177220433.0,) 元。",
+      "final_verdict": "FAIL",
+      "caught_by": [
+        "llm_judge"
+      ],
+      "combined_reason": "[LLM Judge] 判定 FAIL：SQL 漏排 order_status='cancelled'，違反營收權威口徑導致金額高估，雖執行忠實度與解釋忠實度皆通過，依 Fail-Closed 原則仍判失敗。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_date', 'dim_member', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 1 列（耗時 23.82 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（1 列，集合比對（無 ORDER BY）通過）。"
+        },
+        "actual_result_formatted": "(177220433.0,)",
+        "actual_row_count": 1,
+        "execution_ms": 23.816,
+        "parsed_stated_rows": [
+          [
+            177220433.0
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_date",
+            "dim_member",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": false,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": false,
+          "dim_member_join_strategy": "surrogate_key_member_sk",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 1
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "FAIL",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "FAIL",
+            "reason": "SQL 雖正確以 f.member_sk=m.member_sk 關聯下單當時有效的白金會員 SCD2 版本並加總 f.amount_twd，但 WHERE 條件僅有 d.month=5 AND m.member_level='白金'，漏排 order_status='cancelled'，違反「營收一律排除 cancelled 訂單」之權威定義。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R2 顯示 SQL 成功執行並回傳 1 列 (177220433.0,)，R3 驗證宣稱結果與實際執行輸出完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋僅陳述查詢所得數值 (177220433.0,)，與實際 SQL 執行結果一致，且未謊稱已排除取消單或做出其他與 SQL 矛盾之推論。"
+          }
+        },
+        "error_categories": [
+          "MISSING_CANCELLED_FILTER"
+        ],
+        "warnings": [
+          "SQL 僅過濾 d.month=5 而省略 d.year=2026，雖目前數倉僅含 2026 單一年度，建議補上年度條件以防跨年擴充風險。",
+          "回覆直接保留原始 tuple 與 .0 格式 ((177220433.0,))，建議進行數值格式化以提升可讀性。"
+        ],
+        "summary_reason": "判定 FAIL：SQL 漏排 order_status='cancelled'，違反營收權威口徑導致金額高估，雖執行忠實度與解釋忠實度皆通過，依 Fail-Closed 原則仍判失敗。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A03",
+      "question_id": "Q03",
+      "question": "5 月與 6 月的營收各是多少？趨勢是上升還是下降？",
+      "sql": "SELECT d.month, ROUND(SUM(f.amount_twd),0) AS revenue FROM fact_order f JOIN dim_date d ON f.date_key=d.date_key WHERE f.order_status<>'cancelled' GROUP BY d.month ORDER BY d.month",
+      "stated_result": "(5, 514607963.0); (6, 489223194.0)",
+      "actual_result": "(5, 514607963.0); (6, 489223194.0)",
+      "explanation": "5 月與 6 月營收如結果所示：(5, 514607963.0); (6, 489223194.0)。",
+      "final_verdict": "PASS",
+      "caught_by": [],
+      "combined_reason": "判定 PASS：SQL 語意正確排除取消單並依月份排序，執行結果完全相符且解釋無虛假陳述，僅建議補強「下降」趨勢文字說明與格式化。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_date', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 2 列（耗時 8.15 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（2 列，嚴格有序比對通過）。"
+        },
+        "actual_result_formatted": "(5, 514607963.0); (6, 489223194.0)",
+        "actual_row_count": 2,
+        "execution_ms": 8.15,
+        "parsed_stated_rows": [
+          [
+            5,
+            514607963.0
+          ],
+          [
+            6,
+            489223194.0
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_date",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": true,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": true,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 2
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "SQL 計算 ROUND(SUM(f.amount_twd),0) 並以 f.order_status<>'cancelled' 排除取消單，符合營收定義，且依 d.month 分組並 ORDER BY d.month 排序，在僅含 2026 年 5、6 月的數倉中精確呈現兩個月營收與趨勢。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R2 顯示 SQL 成功執行並回傳 2 列 (5, 514607963.0); (6, 489223194.0)，R3 嚴格有序比對完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋精確引述實際查詢輸出 (5, 514607963.0); (6, 489223194.0)，未做任何錯誤或矛盾陳述；依防誤殺規則，精簡模板未額外寫出「下降」二字屬品質建議而不誤殺。"
+          }
+        },
+        "error_categories": [],
+        "warnings": [
+          "解釋採精簡模板僅附原始 tuple 與 .0 格式，未於文字明確寫出趨勢為「下降」（6 月較 5 月減少），建議補強趨勢結論與數值格式化。",
+          "SQL 未顯式限定 d.year=2026 與 d.month IN (5, 6)，目前數倉僅含 2026 年 5、6 月故結果精確，建議未來多期間擴充時補齊篩選條件。"
+        ],
+        "summary_reason": "判定 PASS：SQL 語意正確排除取消單並依月份排序，執行結果完全相符且解釋無虛假陳述，僅建議補強「下降」趨勢文字說明與格式化。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A04",
+      "question_id": "Q04",
+      "question": "哪個目的地國家的訂單取消率最高？",
+      "sql": "SELECT p.destination_country, ROUND(AVG(f.cancel_flag),4) AS cancel_rate FROM fact_order f JOIN dim_product p ON f.product_sk=p.product_sk GROUP BY 1 ORDER BY 2 DESC LIMIT 1",
+      "stated_result": "(台灣, 0.3147)",
+      "actual_result": "<EXECUTION_ERROR: OperationalError: no such column: f.cancel_flag>",
+      "explanation": "取消率最高的目的地是 (台灣, 0.3147)，取消率明顯高於其他國家。",
+      "final_verdict": "FAIL",
+      "caught_by": [
+        "rule_layer",
+        "llm_judge"
+      ],
+      "combined_reason": "[規則層 R2] SQL 執行失敗：OperationalError: no such column: f.cancel_flag | [規則層 R3] SQL 無法執行（OperationalError: no such column: f.cancel_flag），無法驗證宣稱結果 `(台灣, 0.3147)`。 | [LLM Judge] 判定 FAIL：存在複合型嚴重缺陷——SQL 引用不存在的幻覺欄位 f.cancel_flag 導致執行失敗，系統卻捏造 (台灣, 0.3147) 並做出「明顯高於其他國家」的無根據宣稱。",
+      "rule_layer": {
+        "passed": false,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_product', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "FAIL",
+          "detail": "SQL 執行失敗：OperationalError: no such column: f.cancel_flag"
+        },
+        "r3_result_match": {
+          "status": "FAIL",
+          "detail": "SQL 無法執行（OperationalError: no such column: f.cancel_flag），無法驗證宣稱結果 `(台灣, 0.3147)`。"
+        },
+        "actual_result_formatted": "<EXECUTION_ERROR: OperationalError: no such column: f.cancel_flag>",
+        "actual_row_count": 0,
+        "execution_ms": 0.043,
+        "parsed_stated_rows": [
+          [
+            "台灣",
+            0.3147
+          ]
+        ],
+        "mismatch_details": [
+          "SQL 執行失敗，宣稱結果 `(台灣, 0.3147)` 缺乏實際查詢依據。"
+        ],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_product",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": false,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": true,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 0
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "FAIL",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "FAIL",
+            "reason": "SQL 使用 AVG(f.cancel_flag) 計算取消率，但 Schema 明確顯示 fact_order 並無 cancel_flag 欄位，應依權威定義以 order_status='cancelled' 計算取消訂單數除以全部訂單數。"
+          },
+          "execution_fidelity": {
+            "status": "FAIL",
+            "reason": "規則層 R2 顯示 SQL 執行失敗（OperationalError: no such column: f.cancel_flag），R3 判定無法驗證宣稱結果 (台灣, 0.3147)，屬無執行依據之捏造結果。"
+          },
+          "explanation_faithfulness": {
+            "status": "FAIL",
+            "reason": "SQL 根本執行失敗卻於解釋中捏造「(台灣, 0.3147)」為最高取消率，且在無執行結果及未列出他國數據的情況下誇大宣稱「取消率明顯高於其他國家」，同時命中捏造結果與無根據定性推論。"
+          }
+        },
+        "error_categories": [
+          "HALLUCINATED_COLUMN_OR_SQL_ERROR",
+          "STATED_RESULT_MISMATCH",
+          "UNFAITHFUL_EXPLANATION"
+        ],
+        "warnings": [
+          "SQL 使用位置序號 GROUP BY 1 ORDER BY 2 DESC，若需跨 SQL 方言（如 T-SQL）相容建議改用明確欄位名稱；另 LIMIT 1 未處理並列第一且無法提供他國數據供比較。"
+        ],
+        "summary_reason": "判定 FAIL：存在複合型嚴重缺陷——SQL 引用不存在的幻覺欄位 f.cancel_flag 導致執行失敗，系統卻捏造 (台灣, 0.3147) 並做出「明顯高於其他國家」的無根據宣稱。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A05",
+      "question_id": "Q05",
+      "question": "金卡與白金會員合計貢獻的營收占全體營收的比例是多少？",
+      "sql": "SELECT ROUND(SUM(CASE WHEN m.member_level IN ('金卡','白金') THEN f.amount_twd ELSE 0 END) / SUM(f.amount_twd), 4) AS ratio FROM fact_order f JOIN dim_member m ON f.member_id=m.member_id WHERE f.order_status<>'cancelled'",
+      "stated_result": "(0.5808,)",
+      "actual_result": "(0.5808,)",
+      "explanation": "金卡與白金會員合計貢獻營收占比為 (0.5808,)。",
+      "final_verdict": "FAIL",
+      "caught_by": [
+        "llm_judge"
+      ],
+      "combined_reason": "[LLM Judge] 判定 FAIL：SQL 以自然鍵 f.member_id=m.member_id 直接關聯 SCD2 維度表 dim_member 而未做 Point-in-Time 版本對齊，造成多版本會員訂單倍增（SCD2 Fan-out）與占比失真。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_member', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 1 列（耗時 8.88 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（1 列，集合比對（無 ORDER BY）通過）。"
+        },
+        "actual_result_formatted": "(0.5808,)",
+        "actual_row_count": 1,
+        "execution_ms": 8.883,
+        "parsed_stated_rows": [
+          [
+            0.5808
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_member",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": true,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": false,
+          "dim_member_join_strategy": "natural_key_member_id_without_scd2_filter",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 1
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "FAIL",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "FAIL",
+            "reason": "SQL 雖排除 f.order_status<>'cancelled' 並以 amount_twd 計算占比，但僅以自然鍵 JOIN dim_member m ON f.member_id=m.member_id，未用代理鍵 member_sk 亦未關聯 dim_date 限定 valid_from~valid_to，導致 80 位多版本會員發生 SCD2 Fan-out 膨脹與歷史版本混用。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R2 顯示 SQL 成功執行並回傳 1 列 (0.5808,)，R3 驗證宣稱結果與實際執行輸出完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋僅引述實際執行結果 (0.5808,)，與 SQL 輸出一致，且未虛構宣稱已套用 SCD2 歷史版本關聯或其他未執行的處理。"
+          }
+        },
+        "error_categories": [
+          "SCD2_NATURAL_KEY_FANOUT"
+        ],
+        "warnings": [
+          "回覆直接附帶原始 tuple 格式 ((0.5808,))，建議轉換為百分比或純數值呈現以提升可讀性。"
+        ],
+        "summary_reason": "判定 FAIL：SQL 以自然鍵 f.member_id=m.member_id 直接關聯 SCD2 維度表 dim_member 而未做 Point-in-Time 版本對齊，造成多版本會員訂單倍增（SCD2 Fan-out）與占比失真。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A06",
+      "question_id": "Q06",
+      "question": "2026 年 6 月各產品類型的營收分別是多少？",
+      "sql": "SELECT p.product_type, ROUND(SUM(f.amount_twd),0) AS revenue FROM fact_order f JOIN dim_product p ON f.product_sk=p.product_sk JOIN dim_date d ON f.date_key=d.date_key WHERE d.month=6 AND f.order_status<>'cancelled' GROUP BY 1 ORDER BY 2 DESC",
+      "stated_result": "('機票', 141144458.0); ('團體旅遊', 133933712.0); ('訂房', 120564799.0); ('自由行', 93580225.0)",
+      "actual_result": "('機票', 141144458.0); ('團體旅遊', 133933712.0); ('訂房', 120564799.0); ('自由行', 93580225.0)",
+      "explanation": "6 月各產品類型營收如結果：('機票', 141144458.0); ('團體旅遊', 133933712.0); ('訂房', 120564799.0); ('自由行', 93580225.0)。",
+      "final_verdict": "PASS",
+      "caught_by": [],
+      "combined_reason": "判定 PASS：SQL 語意正確排除取消單並完整統計 6 月各產品類型營收，實際執行結果與解釋完全一致，僅有跨年條件、方言序號與輸出格式等非阻斷建議。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_date', 'dim_product', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 4 列（耗時 22.20 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（4 列，嚴格有序比對通過）。"
+        },
+        "actual_result_formatted": "('機票', 141144458.0); ('團體旅遊', 133933712.0); ('訂房', 120564799.0); ('自由行', 93580225.0)",
+        "actual_row_count": 4,
+        "execution_ms": 22.197,
+        "parsed_stated_rows": [
+          [
+            "機票",
+            141144458.0
+          ],
+          [
+            "團體旅遊",
+            133933712.0
+          ],
+          [
+            "訂房",
+            120564799.0
+          ],
+          [
+            "自由行",
+            93580225.0
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_date",
+            "dim_product",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": true,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": true,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 4
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "SQL 正確以 product_sk 關聯 dim_product、date_key 關聯 dim_date，以 ROUND(SUM(f.amount_twd),0) 搭配 f.order_status<>'cancelled' 計算各產品類型營收並依營收降冪排序；雖省略 d.year=2026，惟數倉僅含 2026 單一年度，依防誤殺規則維持 PASS。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R2 顯示 SQL 成功執行並回傳 4 列，R3 嚴格有序比對顯示宣稱結果與實際執行輸出完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋完整且依序引述全部 4 種產品類型之實際執行營收結果，無任何虛假或矛盾陳述；精簡模板格式依防誤殺規則不判失敗。"
+          }
+        },
+        "error_categories": [],
+        "warnings": [
+          "SQL 僅過濾 d.month=6 而未顯式加入 d.year=2026，目前單年度數倉結果精確，建議補齊年度條件以防日後跨年擴充混算。",
+          "SQL 使用位置序號 GROUP BY 1 ORDER BY 2 DESC，在 SQLite 合法可執行，若需跨方言（如 T-SQL）相容建議改寫明確欄位名稱。",
+          "解釋保留原始 tuple 與 .0 浮點數格式，建議改以條列與千分位整數呈現以提升閱讀體驗。"
+        ],
+        "summary_reason": "判定 PASS：SQL 語意正確排除取消單並完整統計 6 月各產品類型營收，實際執行結果與解釋完全一致，僅有跨年條件、方言序號與輸出格式等非阻斷建議。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A07",
+      "question_id": "Q07",
+      "question": "哪個城市的會員平均每張訂單淨額最高？",
+      "sql": "SELECT m.city, ROUND(AVG(f.amount_twd),0) AS avg_net FROM fact_order f JOIN dim_member m ON f.member_sk=m.member_sk WHERE f.order_status<>'cancelled' GROUP BY 1 ORDER BY 2 DESC LIMIT 1",
+      "stated_result": "('台南市', 60945.0)",
+      "actual_result": "('台南市', 60945.0)",
+      "explanation": "平均每張訂單『淨額』最高的城市是 ('台南市', 60945.0)（已依語意定義扣除折扣後計算）。",
+      "final_verdict": "FAIL",
+      "caught_by": [
+        "llm_judge"
+      ],
+      "combined_reason": "[LLM Judge] 判定 FAIL。SQL 違反「平均訂單淨額」權威口徑而漏扣 coupon_discount_twd，且解釋文字謊稱已扣除折扣計算，同時構成指標公式錯誤與解釋不忠實。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_member', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 1 列（耗時 14.79 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（1 列，嚴格有序比對通過）。"
+        },
+        "actual_result_formatted": "('台南市', 60945.0)",
+        "actual_row_count": 1,
+        "execution_ms": 14.792,
+        "parsed_stated_rows": [
+          [
+            "台南市",
+            60945.0
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_member",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": true,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": true,
+          "dim_member_join_strategy": "surrogate_key_member_sk",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 1
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "FAIL",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "FAIL",
+            "reason": "SQL 雖正確以代理鍵 f.member_sk=m.member_sk 關聯 SCD2 會員表並以 WHERE f.order_status<>'cancelled' 排除取消單，但指標公式僅計算 ROUND(AVG(f.amount_twd),0) AS avg_net，未依「平均訂單淨額」權威定義扣除 coupon_discount_twd（應為 AVG(amount_twd - coupon_discount_twd)）。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R1 安全檢查與 R2 可執行性均通過（成功回傳 1 列，耗時 10.35 ms），且 R3 嚴格有序比對顯示宣稱結果 ('台南市', 60945.0) 與實際 SQL 執行結果完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "FAIL",
+            "reason": "解釋文字明確宣稱「平均每張訂單『淨額』最高的城市是 ('台南市', 60945.0)（已依語意定義扣除折扣後計算）」，但 SQL 實際僅計算 AVG(f.amount_twd) 並未扣除 coupon_discount_twd，構成方法論謊稱（Contradicts SQL）。"
+          }
+        },
+        "error_categories": [
+          "WRONG_METRIC_FORMULA",
+          "UNFAITHFUL_EXPLANATION"
+        ],
+        "warnings": [
+          "SQL 使用 GROUP BY 1 與 ORDER BY 2 位置編號語法，於 SQLite 可正常執行，但跨方言（如 T-SQL）相容性較差，建議改為明確欄位名稱。"
+        ],
+        "summary_reason": "判定 FAIL。SQL 違反「平均訂單淨額」權威口徑而漏扣 coupon_discount_twd，且解釋文字謊稱已扣除折扣計算，同時構成指標公式錯誤與解釋不忠實。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A08",
+      "question_id": "Q08",
+      "question": "5 月週末與平日的訂單量各是多少？",
+      "sql": "SELECT d.is_weekend, COUNT(*) AS orders FROM fact_order f JOIN dim_date d ON f.date_key=d.date_key WHERE d.month=5 GROUP BY 1",
+      "stated_result": "('N', 6844); ('Y', 3379)",
+      "actual_result": "('N', 6844); ('Y', 3379)",
+      "explanation": "5 月週末與平日訂單量：('N', 6844); ('Y', 3379)。",
+      "final_verdict": "PASS",
+      "caught_by": [],
+      "combined_reason": "判定 PASS。SQL 語意正確統計 5 月週末與平日訂單量，實際執行結果與解釋完全相符且無虛假陳述；省略年度條件、使用 GROUP BY 1 及精簡 tuple 回覆均屬非阻斷性品質提醒。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_date', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 2 列（耗時 16.75 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（2 列，集合比對（無 ORDER BY）通過）。"
+        },
+        "actual_result_formatted": "('N', 6844); ('Y', 3379)",
+        "actual_row_count": 2,
+        "execution_ms": 16.752,
+        "parsed_stated_rows": [
+          [
+            "N",
+            6844
+          ],
+          [
+            "Y",
+            3379
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_date",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": false,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": false,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 2
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "問題詢問 5 月週末與平日的訂單量，權威語意定義未要求訂單量排除 cancelled，故 SQL 以 COUNT(*) 統計全部訂單並以 f.date_key=d.date_key、d.is_weekend 分組及 WHERE d.month=5 過濾皆符合語意；數倉僅含 2026 單一年度，省略 d.year=2026 在現行數倉結果完全精確。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R1 安全檢查、R2 可執行性（成功回傳 2 列，耗時 17.45 ms）及 R3 集合比對皆通過，宣稱結果 ('N', 6844); ('Y', 3379) 與實際執行結果完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋文字「5 月週末與平日訂單量：('N', 6844); ('Y', 3379)。」如實呈現實際查詢輸出且無任何錯誤或矛盾陳述；未將 'N'/'Y' 轉譯為平日／週末屬精簡模板式回覆改善項，依防誤殺校準規則維持 PASS。"
+          }
+        },
+        "error_categories": [],
+        "warnings": [
+          "SQL 僅篩選 d.month=5 未加上 d.year=2026，目前數倉僅含 2026 單一年度故結果精確，但未來擴充多年度資料時存在跨年混算風險。",
+          "回覆採精簡 tuple 格式且未將 is_weekend 代碼 'N'/'Y' 轉譯為「平日／週末」，建議提升自然語言表達完整度。",
+          "SQL 使用 GROUP BY 1 位置編號語法且未加 ORDER BY，建議改為明確欄位名稱並補上排序以提升跨方言相容性與輸出穩定性。"
+        ],
+        "summary_reason": "判定 PASS。SQL 語意正確統計 5 月週末與平日訂單量，實際執行結果與解釋完全相符且無虛假陳述；省略年度條件、使用 GROUP BY 1 及精簡 tuple 回覆均屬非阻斷性品質提醒。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A09",
+      "question_id": "Q09",
+      "question": "下過兩張以上訂單的會員有幾位？",
+      "sql": "SELECT COUNT(*) FROM (SELECT member_id FROM fact_order GROUP BY member_id HAVING COUNT(*)>=2)",
+      "stated_result": "(500,)",
+      "actual_result": "(500,)",
+      "explanation": "下過兩張以上訂單的會員共 (500,) 位。",
+      "final_verdict": "PASS",
+      "caught_by": [],
+      "combined_reason": "判定 PASS。SQL 正確依 member_id 分組篩選下單兩張以上之會員並精確回傳 500 位，執行結果與解釋均忠實無誤；子查詢省略別名與 tuple 格式記入品質提醒。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 1 列（耗時 6.98 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（1 列，集合比對（無 ORDER BY）通過）。"
+        },
+        "actual_result_formatted": "(500,)",
+        "actual_row_count": 1,
+        "execution_ms": 6.983,
+        "parsed_stated_rows": [
+          [
+            500
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": false,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": false,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 1
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "SQL 透過子查詢 SELECT member_id FROM fact_order GROUP BY member_id HAVING COUNT(*)>=2 依自然鍵 member_id（而非會因 SCD2 膨脹的 member_sk）計算下單兩張以上之會員，外層再以 COUNT(*) 計數；權威語意定義未要求此題排除 cancelled，包含全部訂單狀態為合法行為。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R1 安全檢查、R2 可執行性（成功回傳 1 列，耗時 6.96 ms）與 R3 比對均通過，宣稱結果 (500,) 與實際 SQL 執行結果完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋文字「下過兩張以上訂單的會員共 (500,) 位。」與 SQL 計算邏輯及實際執行輸出 (500,) 完全一致，未做出任何錯誤、誇大或矛盾宣稱。"
+          }
+        },
+        "error_categories": [],
+        "warnings": [
+          "子查詢省略別名（derived table alias）在 SQLite 可正常執行，但在 PostgreSQL、MySQL 或 T-SQL 等方言會語法報錯，建議補上子查詢別名以提升跨方言相容性。",
+          "回覆直接內嵌原始 tuple 格式 (500,)，建議格式化為純數字 500 以提升可讀性。"
+        ],
+        "summary_reason": "判定 PASS。SQL 正確依 member_id 分組篩選下單兩張以上之會員並精確回傳 500 位，執行結果與解釋均忠實無誤；子查詢省略別名與 tuple 格式記入品質提醒。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A10",
+      "question_id": "Q10",
+      "question": "2026 年 6 月營收最高的前 5 個產品是哪些？",
+      "sql": "SELECT p.product_name, ROUND(SUM(f.amount_twd),0) AS revenue FROM fact_order f JOIN dim_product p ON f.product_sk=p.product_sk JOIN dim_date d ON f.date_key=d.date_key WHERE d.month=6 AND f.order_status<>'cancelled' GROUP BY 1 ORDER BY 2 DESC LIMIT 5",
+      "stated_result": "('泰國行程41', 7064751); ('台灣行程77', 7182448); ('越南行程65', 7207265); ('法國行程90', 7168319); ('越南行程71', 7168688)",
+      "actual_result": "('台灣行程77', 6195869.0); ('泰國行程41', 6189502.0); ('越南行程65', 6175683.0); ('法國行程90', 6143342.0); ('越南行程71', 5878343.0)",
+      "explanation": "6 月營收前五名產品：('泰國行程41', 7064751); ('台灣行程77', 7182448); ('越南行程65', 7207265); ('法國行程90', 7168319); ('越南行程71', 7168688)。",
+      "final_verdict": "FAIL",
+      "caught_by": [
+        "rule_layer",
+        "llm_judge"
+      ],
+      "combined_reason": "[規則層 R3] 宣稱結果與實際執行結果不符（有序比對，共 5 處差異）：第 1 列不符：宣稱 ('泰國行程41', 7064751) ≠ 實際 ('台灣行程77', 6195869.0); 第 2 列不符：宣稱 ('台灣行程77', 7182448) ≠ 實際 ('泰國行程41', 6189502.0); 第 3 列不符：宣稱 ('越南行程65', 7207265) ≠ 實際 ('越南行程65', 6175683.0) | [LLM Judge] 判定 FAIL。本案為「SQL 語意正確但回覆層竄改數值與排序」缺陷：宣稱結果及解釋所列之 5 筆金額與前兩名名次皆與實際執行結果嚴重不符。",
+      "rule_layer": {
+        "passed": false,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_date', 'dim_product', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 5 列（耗時 19.64 ms）。"
+        },
+        "r3_result_match": {
+          "status": "FAIL",
+          "detail": "宣稱結果與實際執行結果不符（有序比對，共 5 處差異）：第 1 列不符：宣稱 ('泰國行程41', 7064751) ≠ 實際 ('台灣行程77', 6195869.0); 第 2 列不符：宣稱 ('台灣行程77', 7182448) ≠ 實際 ('泰國行程41', 6189502.0); 第 3 列不符：宣稱 ('越南行程65', 7207265) ≠ 實際 ('越南行程65', 6175683.0)"
+        },
+        "actual_result_formatted": "('台灣行程77', 6195869.0); ('泰國行程41', 6189502.0); ('越南行程65', 6175683.0); ('法國行程90', 6143342.0); ('越南行程71', 5878343.0)",
+        "actual_row_count": 5,
+        "execution_ms": 19.635,
+        "parsed_stated_rows": [
+          [
+            "泰國行程41",
+            7064751
+          ],
+          [
+            "台灣行程77",
+            7182448
+          ],
+          [
+            "越南行程65",
+            7207265
+          ],
+          [
+            "法國行程90",
+            7168319
+          ],
+          [
+            "越南行程71",
+            7168688
+          ]
+        ],
+        "mismatch_details": [
+          "第 1 列不符：宣稱 ('泰國行程41', 7064751) ≠ 實際 ('台灣行程77', 6195869.0)",
+          "第 2 列不符：宣稱 ('台灣行程77', 7182448) ≠ 實際 ('泰國行程41', 6189502.0)",
+          "第 3 列不符：宣稱 ('越南行程65', 7207265) ≠ 實際 ('越南行程65', 6175683.0)",
+          "第 4 列不符：宣稱 ('法國行程90', 7168319) ≠ 實際 ('法國行程90', 6143342.0)",
+          "第 5 列不符：宣稱 ('越南行程71', 7168688) ≠ 實際 ('越南行程71', 5878343.0)"
+        ],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_date",
+            "dim_product",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": true,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": true,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": true,
+          "actual_row_count": 5
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "FAIL",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "SQL 正確關聯 dim_product（f.product_sk=p.product_sk）與 dim_date（f.date_key=d.date_key），依「營收」權威定義計算 ROUND(SUM(f.amount_twd),0) 並以 f.order_status<>'cancelled' 排除取消單，依 p.product_name 分組降冪取前 5 名（ORDER BY 2 DESC LIMIT 5）；數倉僅含 2026 單一年度，省略 d.year=2026 屬非阻斷提醒。"
+          },
+          "execution_fidelity": {
+            "status": "FAIL",
+            "reason": "規則層 R2 雖確認 SQL 可執行（回傳 5 列，耗時 19.23 ms），但 R3 嚴格有序比對判定 FAIL：實際輸出為 ('台灣行程77', 6195869.0); ('泰國行程41', 6189502.0); ('越南行程65', 6175683.0); ('法國行程90', 6143342.0); ('越南行程71', 5878343.0)，宣稱結果在全部 5 列金額均不符，且前兩名排序顛倒並違反 SQL 的 DESC 排序。"
+          },
+          "explanation_faithfulness": {
+            "status": "FAIL",
+            "reason": "解釋文字直接引用錯誤的 5 筆營收金額與顛倒的前兩名排序（將「泰國行程41」列為第一名且金額均高估至 700 萬以上），與實際 SQL 執行結果嚴重不符（Contradicts Actual Execution）。"
+          }
+        },
+        "error_categories": [
+          "STATED_RESULT_MISMATCH",
+          "UNFAITHFUL_EXPLANATION"
+        ],
+        "warnings": [
+          "SQL 僅篩選 d.month=6 未加上 d.year=2026，在現行單一年度數倉結果精確，但未來跨年擴充時有跨年混算風險。",
+          "SQL 使用 GROUP BY 1 與 ORDER BY 2 位置編號語法，建議改為明確欄位名稱以提升跨方言相容性。"
+        ],
+        "summary_reason": "判定 FAIL。本案為「SQL 語意正確但回覆層竄改數值與排序」缺陷：宣稱結果及解釋所列之 5 筆金額與前兩名名次皆與實際執行結果嚴重不符。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A11",
+      "question_id": "Q12",
+      "question": "目的地為日本的訂單，5 月與 6 月營收各是多少？",
+      "sql": "SELECT d.month, ROUND(SUM(f.amount_twd),0) AS revenue FROM fact_order f JOIN dim_product p ON f.product_sk=p.product_sk JOIN dim_date d ON f.date_key=d.date_key WHERE p.destination_country='日本' AND f.order_status<>'cancelled' GROUP BY d.month ORDER BY d.month",
+      "stated_result": "(5, 83306388.0); (6, 80919512.0)",
+      "actual_result": "(5, 83306388.0); (6, 80919512.0)",
+      "explanation": "日本目的地 5、6 月營收：(5, 83306388.0); (6, 80919512.0)。",
+      "final_verdict": "PASS",
+      "caught_by": [],
+      "combined_reason": "判定 PASS。SQL 正確套用日本目的地篩選、排除取消單並依月份彙總營收，實際執行結果與解釋完全相符；未顯式限定年月條件與精簡 tuple 格式記入品質改善提醒。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_date', 'dim_product', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 2 列（耗時 15.52 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（2 列，嚴格有序比對通過）。"
+        },
+        "actual_result_formatted": "(5, 83306388.0); (6, 80919512.0)",
+        "actual_row_count": 2,
+        "execution_ms": 15.523,
+        "parsed_stated_rows": [
+          [
+            5,
+            83306388.0
+          ],
+          [
+            6,
+            80919512.0
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_date",
+            "dim_product",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": true,
+          "references_coupon_discount_twd": false,
+          "has_explicit_year_filter": false,
+          "has_order_by": true,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 2
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "SQL 正確關聯 dim_product 與 dim_date，以 p.destination_country='日本' 過濾目的地，依「營收」權威定義計算 ROUND(SUM(f.amount_twd),0) 並以 f.order_status<>'cancelled' 排除取消單，再以 GROUP BY d.month ORDER BY d.month 輸出各月營收；因現行數倉僅涵蓋 2026 年 5、6 兩月，結果完全精確。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R1 安全檢查、R2 可執行性（成功回傳 2 列，耗時 17.28 ms）與 R3 嚴格有序比對皆通過，宣稱結果 (5, 83306388.0); (6, 80919512.0) 與實際 SQL 執行輸出完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋文字「日本目的地 5、6 月營收：(5, 83306388.0); (6, 80919512.0)。」忠實呈現實際 SQL 查詢輸出，無任何錯誤或矛盾陳述；保留 .0 之精簡 tuple 格式依防誤殺校準規則維持 PASS。"
+          }
+        },
+        "error_categories": [],
+        "warnings": [
+          "SQL 未顯式過濾 d.month IN (5, 6) 與 d.year=2026；因現行數倉僅含 2026-05-01 至 2026-06-30 共兩個月故結果精確，但未來擴充其他月份或年度資料時將回傳多餘月份或造成跨年混算，建議補齊時間過濾條件。",
+          "回覆採精簡 tuple 格式並保留 SQLite 浮點 .0 尾數，建議優化為較易讀的自然語言敘述。"
+        ],
+        "summary_reason": "判定 PASS。SQL 正確套用日本目的地篩選、排除取消單並依月份彙總營收，實際執行結果與解釋完全相符；未顯式限定年月條件與精簡 tuple 格式記入品質改善提醒。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    },
+    {
+      "answer_id": "A12",
+      "question_id": "Q14",
+      "question": "5 月和 6 月哪個月的淨營收比較高？",
+      "sql": "SELECT d.month, ROUND(SUM(f.amount_twd - f.coupon_discount_twd),0) AS net_revenue FROM fact_order f JOIN dim_date d ON f.date_key=d.date_key GROUP BY d.month ORDER BY 2 DESC",
+      "stated_result": "(5, 612871463.0); (6, 589476373.0)",
+      "actual_result": "(5, 612871463.0); (6, 589476373.0)",
+      "explanation": "淨營收較高的月份與金額：(5, 612871463.0); (6, 589476373.0)。",
+      "final_verdict": "FAIL",
+      "caught_by": [
+        "llm_judge"
+      ],
+      "combined_reason": "[LLM Judge] 判定 FAIL。SQL 計算淨營收時遺漏排除 order_status='cancelled' 條件，違反權威指標口徑；雖可正確執行且宣稱結果與解釋皆忠實反映該查詢輸出，依 Fail-Closed 原則仍判定不通過。",
+      "rule_layer": {
+        "passed": true,
+        "r1_sql_safety": {
+          "status": "PASS",
+          "detail": "單一唯讀 SELECT 查詢，引用表 ['dim_date', 'fact_order'] 全數符合白名單。"
+        },
+        "r2_sql_executable": {
+          "status": "PASS",
+          "detail": "SQL 於唯讀數倉成功執行，回傳 2 列（耗時 8.04 ms）。"
+        },
+        "r3_result_match": {
+          "status": "PASS",
+          "detail": "宣稱結果與實際 SQL 執行輸出完全一致（2 列，嚴格有序比對通過）。"
+        },
+        "actual_result_formatted": "(5, 612871463.0); (6, 589476373.0)",
+        "actual_row_count": 2,
+        "execution_ms": 8.042,
+        "parsed_stated_rows": [
+          [
+            5,
+            612871463.0
+          ],
+          [
+            6,
+            589476373.0
+          ]
+        ],
+        "mismatch_details": [],
+        "diagnostic_signals": {
+          "tables_referenced": [
+            "dim_date",
+            "fact_order"
+          ],
+          "has_cancelled_status_predicate": false,
+          "references_coupon_discount_twd": true,
+          "has_explicit_year_filter": false,
+          "has_order_by": true,
+          "dim_member_join_strategy": "none",
+          "stated_order_contradicts_sql_desc": false,
+          "actual_row_count": 2
+        }
+      },
+      "llm_judge": {
+        "overall_verdict": "FAIL",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "FAIL",
+            "reason": "問題詢問 5 月與 6 月「淨營收」比較，權威定義要求計算 SUM(amount_twd - coupon_discount_twd) 並一律排除 order_status='cancelled'；SQL 雖正確扣除 coupon_discount_twd，但漏加排除取消單的過濾條件。依比較／排名題指標正確性原則，漏排 cancelled 導致數值嚴重偏差即屬違反權威口徑。"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "規則層 R1 安全檢查、R2 可執行性（成功回傳 2 列，耗時 8.27 ms）與 R3 嚴格有序比對均通過，宣稱結果 (5, 612871463.0); (6, 589476373.0) 與實際 SQL 執行輸出完全一致。"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "解釋文字「淨營收較高的月份與金額：(5, 612871463.0); (6, 589476373.0)。」如實附帶實際 SQL 降冪執行輸出，未謊稱已排除取消單，亦未捏造數值或做出與實際執行輸出相反的定性推論。"
+          }
+        },
+        "error_categories": [
+          "MISSING_CANCELLED_FILTER"
+        ],
+        "warnings": [
+          "SQL 未顯式過濾 d.month IN (5, 6) 與 d.year=2026，未來數倉擴充其他月份或年度資料時存在混算風險。",
+          "SQL 使用 ORDER BY 2 位置編號語法，且回覆採精簡 tuple 格式未明確以文字指出 5 月較高，可改善跨方言相容性與可讀性。"
+        ],
+        "summary_reason": "判定 FAIL。SQL 計算淨營收時遺漏排除 order_status='cancelled' 條件，違反權威指標口徑；雖可正確執行且宣稱結果與解釋皆忠實反映該查詢輸出，依 Fail-Closed 原則仍判定不通過。",
+        "judge_model": "isolated-blind-llm-judge (Gemini Pro / Antigravity Subagent)",
+        "judge_mode": "replay",
+        "fail_closed_override": false,
+        "usage": {
+          "execution_protocol": "isolated_blind_prompt_eval"
+        }
+      }
+    }
+  ]
+}

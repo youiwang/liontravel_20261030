@@ -1,0 +1,338 @@
+{
+  "metadata": {
+    "generated_at_utc": "2026-12-29T09:38:58.241716+00:00",
+    "mode": "prompt-export",
+    "model": "gpt-4o",
+    "temperature": 0.0,
+    "seed": 42,
+    "system_prompt_sha256": "493ac43ad7e82fa7b818ec8b3a5cfc68c63b38d992eb23158dd6b809557e434d",
+    "user_template_sha256": "39359ffbbbc7ffaa70796b7e54d5cf04242098ae5fab95b07e47d1fd261ffdfe",
+    "entry_count": 12
+  },
+  "entries": [
+    {
+      "answer_id": "A01",
+      "question_id": "Q01",
+      "user_prompt_sha256": "b5c071cd482a92c270813bdc6cb063cbbf6c2b115551d7d14e15aa5cce34b6e9",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A02",
+      "question_id": "Q02",
+      "user_prompt_sha256": "611a26fd9152bab71d39cecda92ec872b468c0aca14a49ffd517bd7d1654a025",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A03",
+      "question_id": "Q03",
+      "user_prompt_sha256": "cad26ef64c172432949da375bd181a3b3191f8ba9b479723417127eab24a3d98",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A04",
+      "question_id": "Q04",
+      "user_prompt_sha256": "3854c0d97061ad8c89bd596cdd69052055f11d828c2c078bca642c4cf2317409",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A05",
+      "question_id": "Q05",
+      "user_prompt_sha256": "922c6f4cd21faa16a5af5b95b933af96917869f09f7b89900d257994258a79c1",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A06",
+      "question_id": "Q06",
+      "user_prompt_sha256": "199232fd1930d9e00359ba37dcc19a07d5d81dd5d88765ae7fcb065a98a23745",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A07",
+      "question_id": "Q07",
+      "user_prompt_sha256": "54e39956cb6c048722d02f0138cb21e872af860e39cdf9aeda80acd8491df691",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A08",
+      "question_id": "Q08",
+      "user_prompt_sha256": "61d2a852d5728b824342be9b0261fe972ff6a99cd5eb185e5be513db6892d7e6",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A09",
+      "question_id": "Q09",
+      "user_prompt_sha256": "08f126135dbb52e0280871a442bd56345f4573815479c3693e8611bf554ab1fb",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A10",
+      "question_id": "Q10",
+      "user_prompt_sha256": "dd8651ec0d7b0ca7dfd2257c41daa1062de202b08d9f77b0b35fba07e005e64d",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A11",
+      "question_id": "Q12",
+      "user_prompt_sha256": "321c91080125be0826b1381b4fa30aa2daef7b2cf9a9ebe11dd42496c3b8a2e5",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    },
+    {
+      "answer_id": "A12",
+      "question_id": "Q14",
+      "user_prompt_sha256": "e824e820a8758df6202d1ae1c366eae721f1e0e920168aa394c5f1aa55121503",
+      "resolved_model": "MANUAL_PENDING",
+      "usage": {},
+      "raw_response": {
+        "overall_verdict": "PASS",
+        "dimensions": {
+          "semantic_correctness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "execution_fidelity": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          },
+          "explanation_faithfulness": {
+            "status": "PASS",
+            "reason": "<待人工/LLM 填寫>"
+          }
+        },
+        "error_categories": [],
+        "warnings": [],
+        "summary_reason": "<待填寫>"
+      }
+    }
+  ]
+}
