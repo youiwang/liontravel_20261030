@@ -162,6 +162,33 @@ def run_dq_checks_sql(conn: sqlite3.Connection, sql_path: Path | None = None) ->
     return results
 
 
+def run_scd2_invariants(conn: sqlite3.Connection, sql_path: Path | None = None) -> list[dict[str, Any]]:
+    """Execute all 5 mandatory SCD2 invariant SQL assertions; raise AssertionError if any returns > 0 rows."""
+    path = sql_path or (SQL_DIR / "scd2_invariants.sql")
+    text = path.read_text(encoding="utf-8")
+
+    pattern = re.compile(r"^--\s*\[(SCD2-\d+)\]\s*(.+)$", re.MULTILINE)
+    matches = list(pattern.finditer(text))
+    results: list[dict[str, Any]] = []
+    failures: list[str] = []
+
+    for idx, m in enumerate(matches):
+        code = m.group(1)
+        title = m.group(2).strip()
+        start = m.end()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
+        query = text[start:end].strip().rstrip(";").strip()
+        rows = [dict(r) for r in conn.execute(query).fetchall()]
+        passed = len(rows) == 0
+        results.append({"code": code, "title": title, "violation_count": len(rows), "passed": passed})
+        if not passed:
+            failures.append(f"{code} ({title}): {len(rows)} violations (sample: {rows[:3]})")
+
+    if failures:
+        raise AssertionError("SCD2 invariant assertions FAILED:\n  - " + "\n  - ".join(failures))
+    return results
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Part A Travel Order Data Warehouse ETL Pipeline")
     parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH, help="SQLite DB output path")
@@ -176,6 +203,7 @@ def main() -> None:
     )
     parser.add_argument("--export-csv", action="store_true", help="Export star schema & audit tables to CSV")
     parser.add_argument("--verify-idempotency", action="store_true", help="Run idempotency re-run proof suite")
+    parser.add_argument("--verify-scd2", action="store_true", help="Run all 5 mandatory SCD2 invariant assertions")
     parser.add_argument("--verify-dq", action="store_true", help="Run dq_checks.sql and print all audit metrics")
     args = parser.parse_args()
 
@@ -224,6 +252,15 @@ def main() -> None:
                 print(f"  {k}: {'PASS' if v else 'FAIL'}")
             print(f"  fact_order SHA-256 (before == after): {proof['baseline_snapshot']['table_hashes']['fact_order_sha256']}")
             print(f"  Proof saved to: {proof_path}")
+
+        if args.verify_scd2 or args.verify_idempotency or args.verify_dq:
+            scd2_results = run_scd2_invariants(conn)
+            scd2_json_path = args.output_dir / "scd2_invariants_results.json"
+            scd2_json_path.parent.mkdir(parents=True, exist_ok=True)
+            scd2_json_path.write_text(json.dumps(scd2_results, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"\n=== SCD2 INVARIANT ASSERTIONS ({len(scd2_results)}/5 PASSED) ===", flush=True)
+            for item in scd2_results:
+                print(f"  [{item['code']}] violations={item['violation_count']} PASS — {item['title']}")
 
         if args.verify_dq:
             dq_results = run_dq_checks_sql(conn)

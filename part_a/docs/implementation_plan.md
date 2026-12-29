@@ -63,7 +63,8 @@ part_a/
 │   └── data_quality_report.md   # A-3 資料品質檢核報告（17 項問題＋SQL＋待業務確認）
 ├── sql/
 │   ├── ddl.sql                  # Star Schema / Staging / Quarantine / Audit / Views DDL
-│   └── dq_checks.sql            # 對應 A-3 全部 17 項品質問題之可執行 SQL 查詢
+│   ├── dq_checks.sql            # 對應 A-3 全部 17 項品質問題之可執行 SQL 查詢
+│   └── scd2_invariants.sql      # 5 條強制執行之 dim_member SCD Type 2 不變量 SQL 斷言
 ├── src/
 │   ├── __init__.py
 │   ├── config.py                # 路徑與暫採政策設定
@@ -89,7 +90,7 @@ erDiagram
 
     fact_order {
         TEXT order_id PK
-        INTEGER member_sk FK
+        TEXT member_sk FK
         INTEGER product_sk FK
         INTEGER order_date_key FK
         INTEGER departure_date_key FK
@@ -111,15 +112,16 @@ erDiagram
     }
 
     dim_member {
-        INTEGER member_sk PK
+        TEXT member_sk PK
         TEXT member_id
         TEXT member_name
         TEXT member_level
         TEXT city
         TEXT birth_date
         TEXT register_date
-        TEXT effective_start_date
-        TEXT effective_end_date
+        TEXT attr_hash
+        TEXT effective_from
+        TEXT effective_to
         INTEGER is_current
         INTEGER version_num
         INTEGER has_source_conflict

@@ -54,9 +54,9 @@
     },
     "foreign_key_violations": 0,
     "table_hashes": {
-      "fact_order_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a",
-      "fact_order_quarantine_sha256": "fd1f88c1b93e8ce27fde95152c8b7d3303c607866faa1a3f46ab5f7321f26658",
-      "dim_member_sha256": "15c228f8ddd9510d46f94ee5b4abdc50594deaa7c6850430a8255c6dd3ca78ee",
+      "fact_order_sha256": "67e25d1aa246558239640d1a2b442c0731bedacec150cbd4d67c36a0179b5292",
+      "fact_order_quarantine_sha256": "48edad36bbd7b802c32ec982c615776ffc9888b982c4f075670b77188e5fa06c",
+      "dim_member_sha256": "2e60582e90ffdbbac0002eb6bbefc57903ffd57dfa5c3c05e8875a9480d0538d",
       "dim_product_sha256": "305335a8eb4a0491bb13a2d2d0f5d8277a92078125a721e820e1941c951fa51a",
       "dim_date_sha256": "d6f5777af66a819a25fa2f80c9810c4f1fa865da0147a66c142ad4c63e6429fb"
     },
@@ -113,9 +113,9 @@
     },
     "foreign_key_violations": 0,
     "table_hashes": {
-      "fact_order_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a",
-      "fact_order_quarantine_sha256": "fd1f88c1b93e8ce27fde95152c8b7d3303c607866faa1a3f46ab5f7321f26658",
-      "dim_member_sha256": "15c228f8ddd9510d46f94ee5b4abdc50594deaa7c6850430a8255c6dd3ca78ee",
+      "fact_order_sha256": "67e25d1aa246558239640d1a2b442c0731bedacec150cbd4d67c36a0179b5292",
+      "fact_order_quarantine_sha256": "48edad36bbd7b802c32ec982c615776ffc9888b982c4f075670b77188e5fa06c",
+      "dim_member_sha256": "2e60582e90ffdbbac0002eb6bbefc57903ffd57dfa5c3c05e8875a9480d0538d",
       "dim_product_sha256": "305335a8eb4a0491bb13a2d2d0f5d8277a92078125a721e820e1941c951fa51a",
       "dim_date_sha256": "d6f5777af66a819a25fa2f80c9810c4f1fa865da0147a66c142ad4c63e6429fb"
     },
@@ -142,7 +142,7 @@
       "post_quarantine_rows": 90,
       "post_fact_gross_twd": 30514924554.45,
       "post_fact_net_twd": 30461877254.45,
-      "post_fact_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a"
+      "post_fact_sha256": "67e25d1aa246558239640d1a2b442c0731bedacec150cbd4d67c36a0179b5292"
     },
     {
       "batch_name": "day2_rerun_1",
@@ -161,7 +161,7 @@
       "post_quarantine_rows": 90,
       "post_fact_gross_twd": 30514924554.45,
       "post_fact_net_twd": 30461877254.45,
-      "post_fact_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a"
+      "post_fact_sha256": "67e25d1aa246558239640d1a2b442c0731bedacec150cbd4d67c36a0179b5292"
     },
     {
       "batch_name": "day2_rerun_2",
@@ -180,7 +180,7 @@
       "post_quarantine_rows": 90,
       "post_fact_gross_twd": 30514924554.45,
       "post_fact_net_twd": 30461877254.45,
-      "post_fact_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a"
+      "post_fact_sha256": "67e25d1aa246558239640d1a2b442c0731bedacec150cbd4d67c36a0179b5292"
     },
     {
       "batch_name": "day1_replay_after_day3",
@@ -199,7 +199,7 @@
       "post_quarantine_rows": 90,
       "post_fact_gross_twd": 30514924554.45,
       "post_fact_net_twd": 30461877254.45,
-      "post_fact_sha256": "1febb4ed2b7b64019d3ec95d687dff236d67ee704155fac308199482daecdd8a"
+      "post_fact_sha256": "67e25d1aa246558239640d1a2b442c0731bedacec150cbd4d67c36a0179b5292"
     }
   ]
 }

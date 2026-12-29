@@ -101,7 +101,7 @@ SELECT
     ROUND(SUM(raw_amount * rate_to_twd), 2) AS sum_twd,
     SUM(CASE WHEN EXISTS (
         SELECT 1 FROM dim_member m
-        WHERE m.member_id = d2_new.member_id AND m.effective_start_date = '2026-06-30'
+        WHERE m.member_id = d2_new.member_id AND m.effective_from = '2026-06-30'
     ) THEN 1 ELSE 0 END) AS orders_with_jun30_scd2_change
 FROM d2_new
 WHERE rn = 1 AND created_date_tw < '2026-07-02';

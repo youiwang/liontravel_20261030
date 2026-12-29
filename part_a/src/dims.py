@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
@@ -24,6 +25,17 @@ from .staging import read_csv_clean
 UNKNOWN_PRODUCT_SK = -1
 UNKNOWN_PRODUCT_ID = "UNKNOWN"
 INFERRED_PRODUCT_SK_START = 1001
+
+
+def make_member_sk(member_id: str, effective_from: str) -> str:
+    """Stateless deterministic surrogate key: SHA-256(member_id || '|' || effective_from)[:32]."""
+    return hashlib.sha256(f"{member_id}|{effective_from}".encode("utf-8")).hexdigest()[:32]
+
+
+def make_member_attr_hash(member_level: str, city: str | None) -> str:
+    """Deterministic hash of SCD2-tracked attributes (member_level, city)."""
+    city_token = city if city is not None else "__NULL__"
+    return hashlib.sha256(f"{member_level}|{city_token}".encode("utf-8")).hexdigest()[:32]
 
 
 def build_dim_date(
@@ -235,14 +247,17 @@ def build_dim_member(
     members_csv_path: Path,
     policy: PipelinePolicy = DEFAULT_POLICY,
 ) -> dict[str, int]:
-    """Build SCD Type 2 dim_member from monthly snapshots in members.csv.
+    """Build SCD Type 2 dim_member from monthly snapshots in members.csv using half-open [effective_from, effective_to).
 
     Handles:
       1. Conflicting same-date (member_id, extract_date) member_level pairs (30 members on 2026-04-30).
       2. Sentinel birth_date = '1900-01-01' -> NULL, backfilled from valid snapshot as SCD1 attribute.
       3. Sentinel city = 'N/A' -> NULL, preventing valid city -> N/A regression from overwriting valid city.
-      4. Suppresses consecutive no-change snapshots so SCD2 only splits on real (member_level, city) changes.
-      5. Guarantees contiguous, non-overlapping [effective_start_date, effective_end_date] intervals.
+      4. Change detection via attr_hash = SHA-256(member_level || '|' || COALESCE(city, '__NULL__'))[:32],
+         suppressing consecutive no-change snapshots.
+      5. Contiguous, non-overlapping half-open intervals [effective_from, effective_to) with
+         effective_to = next_effective_from (or '9999-12-31' for current).
+      6. Stateless deterministic surrogate key member_sk = SHA-256(member_id || '|' || effective_from)[:32].
     """
     raw_df = read_csv_clean(members_csv_path)
     raw_df["source_row_num"] = range(1, len(raw_df) + 1)
@@ -355,16 +370,19 @@ def build_dim_member(
             level_val = str(r.member_level)
 
             if not member_versions:
+                attr_h = make_member_attr_hash(level_val, city_val)
                 member_versions.append(
                     {
+                        "member_sk": make_member_sk(mid, r.extract_date),
                         "member_id": mid,
                         "member_name": r.member_name,
                         "member_level": level_val,
                         "city": city_val,
                         "birth_date": canonical_bd,
                         "register_date": r.register_date,
-                        "effective_start_date": r.extract_date,
-                        "effective_end_date": SCD2_END_OF_TIME,
+                        "attr_hash": attr_h,
+                        "effective_from": r.extract_date,
+                        "effective_to": SCD2_END_OF_TIME,
                         "is_current": 1,
                         "version_num": 1,
                         "has_source_conflict": has_conflict,
@@ -390,26 +408,29 @@ def build_dim_member(
                 )
                 city_val = prev["city"]
 
-            # Suppress no-change snapshot if tracked SCD2 attributes (member_level, city) did not change
-            if level_val == prev["member_level"] and city_val == prev["city"]:
+            attr_h = make_member_attr_hash(level_val, city_val)
+
+            # Suppress no-change snapshot via attr_hash comparison
+            if attr_h == prev["attr_hash"]:
                 suppressed_no_change += 1
                 continue
 
-            # Close previous version on day before new extract_date
-            prev_end = (date.fromisoformat(r.extract_date) - timedelta(days=1)).isoformat()
-            prev["effective_end_date"] = prev_end
+            # Half-open interval [effective_from, effective_to): close previous at exact new extract_date
+            prev["effective_to"] = r.extract_date
             prev["is_current"] = 0
 
             member_versions.append(
                 {
+                    "member_sk": make_member_sk(mid, r.extract_date),
                     "member_id": mid,
                     "member_name": r.member_name,
                     "member_level": level_val,
                     "city": city_val,
                     "birth_date": canonical_bd,
                     "register_date": r.register_date,
-                    "effective_start_date": r.extract_date,
-                    "effective_end_date": SCD2_END_OF_TIME,
+                    "attr_hash": attr_h,
+                    "effective_from": r.extract_date,
+                    "effective_to": SCD2_END_OF_TIME,
                     "is_current": 1,
                     "version_num": len(member_versions) + 1,
                     "has_source_conflict": has_conflict,
@@ -418,7 +439,26 @@ def build_dim_member(
 
         scd_records.extend(member_versions)
 
-    # 6. Idempotent write with deterministic surrogate keys (sorted by member_id, effective_start_date)
+    # 6. Stateless idempotent UPSERT keyed by deterministic member_sk
+    upsert_rows = [
+        (
+            rec["member_sk"],
+            rec["member_id"],
+            rec["member_name"],
+            rec["member_level"],
+            rec["city"],
+            rec["birth_date"],
+            rec["register_date"],
+            rec["attr_hash"],
+            rec["effective_from"],
+            rec["effective_to"],
+            rec["is_current"],
+            rec["version_num"],
+            rec["has_source_conflict"],
+        )
+        for rec in scd_records
+    ]
+
     with conn:
         conn.executemany(
             """
@@ -430,62 +470,27 @@ def build_dim_member(
             stg_rows,
         )
 
-        existing_sk_map = {
-            (r["member_id"], r["effective_start_date"]): r["member_sk"]
-            for r in conn.execute("SELECT member_sk, member_id, effective_start_date FROM dim_member").fetchall()
-        }
-        next_sk = max(existing_sk_map.values(), default=0) + 1
-
-        for rec in scd_records:
-            key = (rec["member_id"], rec["effective_start_date"])
-            if key in existing_sk_map:
-                conn.execute(
-                    """
-                    UPDATE dim_member
-                    SET member_name = ?, member_level = ?, city = ?, birth_date = ?,
-                        register_date = ?, effective_end_date = ?, is_current = ?,
-                        version_num = ?, has_source_conflict = ?
-                    WHERE member_sk = ?
-                    """,
-                    (
-                        rec["member_name"],
-                        rec["member_level"],
-                        rec["city"],
-                        rec["birth_date"],
-                        rec["register_date"],
-                        rec["effective_end_date"],
-                        rec["is_current"],
-                        rec["version_num"],
-                        rec["has_source_conflict"],
-                        existing_sk_map[key],
-                    ),
-                )
-            else:
-                conn.execute(
-                    """
-                    INSERT INTO dim_member (
-                        member_sk, member_id, member_name, member_level, city,
-                        birth_date, register_date, effective_start_date,
-                        effective_end_date, is_current, version_num, has_source_conflict
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        next_sk,
-                        rec["member_id"],
-                        rec["member_name"],
-                        rec["member_level"],
-                        rec["city"],
-                        rec["birth_date"],
-                        rec["register_date"],
-                        rec["effective_start_date"],
-                        rec["effective_end_date"],
-                        rec["is_current"],
-                        rec["version_num"],
-                        rec["has_source_conflict"],
-                    ),
-                )
-                existing_sk_map[key] = next_sk
-                next_sk += 1
+        conn.executemany(
+            """
+            INSERT INTO dim_member (
+                member_sk, member_id, member_name, member_level, city,
+                birth_date, register_date, attr_hash, effective_from,
+                effective_to, is_current, version_num, has_source_conflict
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(member_sk) DO UPDATE SET
+                member_name = excluded.member_name,
+                member_level = excluded.member_level,
+                city = excluded.city,
+                birth_date = excluded.birth_date,
+                register_date = excluded.register_date,
+                attr_hash = excluded.attr_hash,
+                effective_to = excluded.effective_to,
+                is_current = excluded.is_current,
+                version_num = excluded.version_num,
+                has_source_conflict = excluded.has_source_conflict
+            """,
+            upsert_rows,
+        )
 
         log_anomalies_bulk(conn, anomalies)
 

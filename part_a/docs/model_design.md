@@ -20,7 +20,7 @@ erDiagram
 
     fact_order {
         TEXT order_id PK "Degenerate Natural Key (1 row/order)"
-        INTEGER member_sk FK "Point-in-Time SCD2 SK"
+        TEXT member_sk FK "Point-in-Time SCD2 Deterministic Hash SK"
         INTEGER product_sk FK "Product SK"
         INTEGER order_date_key FK "YYYYMMDD (+08:00)"
         INTEGER departure_date_key FK "YYYYMMDD"
@@ -42,15 +42,16 @@ erDiagram
     }
 
     dim_member {
-        INTEGER member_sk PK "Surrogate Key (1..8799)"
+        TEXT member_sk PK "Deterministic SHA-256(member_id|effective_from)"
         TEXT member_id "Natural Key (M000001..M008000)"
         TEXT member_name "SCD Type 1"
         TEXT member_level "SCD Type 2 Tracked"
         TEXT city "SCD Type 2 Tracked (N/A->NULL)"
         TEXT birth_date "SCD Type 1 (1900-01-01->NULL/回補)"
         TEXT register_date "SCD Type 1"
-        TEXT effective_start_date "YYYY-MM-DD (含)"
-        TEXT effective_end_date "YYYY-MM-DD (現行=9999-12-31)"
+        TEXT attr_hash "SHA-256(member_level|city) Change Hash"
+        TEXT effective_from "YYYY-MM-DD 含 (左閉 [)"
+        TEXT effective_to "YYYY-MM-DD 不含 (右開 ), 現行=9999-12-31)"
         INTEGER is_current "1=現行 / 0=歷史"
         INTEGER version_num "版本號 (1, 2, ...)"
         INTEGER has_source_conflict "1=2026-04-30 同日等級衝突"
@@ -119,18 +120,29 @@ erDiagram
 
 | 維度表 | 代理鍵 (Surrogate Key) | 自然鍵 (Natural Key) | 設計重點 |
 |---|---|---|---|
-| **`dim_member`** | `member_sk` (整數 `1..8799`) | `member_id` (非唯一，與 `effective_start_date` 構成複合唯一鍵) | **SCD Type 2** 保留會員歷史。僅追蹤業務異動屬性 **`member_level`、`city`**；將不可變屬性 `birth_date`（`1900-01-01` 清為 `NULL` 並跨快照回補 17 人）、`register_date`、`member_name` 視為 **SCD Type 1**，避免髒生日資料製造假版本。 |
+| **`dim_member`** | `member_sk` (`TEXT`, 無狀態確定性雜湊 `SHA-256(member_id \|\| '\|' \|\| effective_from)[:32]`) | `member_id` (非唯一，與 `effective_from` 構成複合唯一鍵) | **SCD Type 2** 保留會員歷史。採**左閉右開 `[effective_from, effective_to)`** 區間與落表 `attr_hash`；僅追蹤業務異動屬性 **`member_level`、`city`**；將不可變屬性 `birth_date`（`1900-01-01` 清為 `NULL` 並跨快照回補 17 人）、`register_date`、`member_name` 視為 **SCD Type 1**，避免髒生日資料製造假版本。 |
 | **`dim_product`** | `product_sk` (`-1` Unknown、`1..300` 主檔、`1001..1118` 推斷列) | `product_id` (UNIQUE) | **SCD Type 1**（單一現行快照）。針對 120 筆訂單引用不存在於 `products.csv` 的 118 個 `P9xxxx` 產品代碼，採 Kimball **Inferred Dimension Member** 模式補建推斷列（`is_inferred = 1`、`is_active = 'U'`），保留原始 `product_id` 且不因 INNER JOIN 掉單；未來主檔補齊時僅需原地更新該列、無須重寫 `fact_order`。 |
 | **`dim_date`** | `date_key` (語意整數鍵 `YYYYMMDD`) | `full_date` (`YYYY-MM-DD`, UNIQUE) | 涵蓋 `2026-01-01 ~ 2026-12-31`（365 列），採 **Role-Playing Dimension** 設計，被 `fact_order` 同時關聯為 `order_date_key`（下單日）、`departure_date_key`（出發日，支撐旅遊業出發日認列與出團排程分析）、`updated_date_key`（最後狀態更新日）。 |
 
 #### `dim_member` SCD Type 2 實作與 Point-in-Time Join 驗證
-- **區間規則**：每筆版本有效期為閉區間 `[effective_start_date, effective_end_date]`，現行版本 `effective_end_date = '9999-12-31'`、`is_current = 1`；當 `(member_level, city)` 發生實質異動時，前一版本於新 `extract_date - 1 天` 關閉（`is_current = 0`），新版本自 `extract_date` 生效。
+- **左閉右開區間 `[effective_from, effective_to)` 設計**：
+  - 現行版本 `effective_to = '9999-12-31'`、`is_current = 1`；當追蹤屬性 `attr_hash = SHA-256(member_level || '|' || COALESCE(city, '__NULL__'))[:32]` 發生實質異動時，前一版本的 `effective_to` **嚴格等於**新版本的 `effective_from`（例如 v1 `[2026-04-30, 2026-05-31)`、v2 `[2026-05-31, 9999-12-31)`）。
+  - **為何採左閉右開而非雙閉？**：徹底消除「減 1 天／減 1 秒／減 1 毫秒」的精度耦合風險，未來即使從 `DATE` 升級為 `TIMESTAMP` 仍保持嚴格無縫不重疊；且無重疊／無斷層驗證僅需純等號 `effective_to <> LEAD(effective_from)`，跨 SQL 引擎通用。現行紀錄以 `'9999-12-31'` 取代 `NULL`，讓 Join 免寫 `OR IS NULL` 並維持範圍索引效能。
+- **無狀態確定性代理鍵 (`member_sk`)**：
+  - 採 `SHA-256(member_id || '|' || effective_from)[:32]` 取代自增序號，無論是單機重跑、歷史補資料、還是擴展至 Spark／Microsoft Fabric 分散式環境，同一個 `(member_id, effective_from)` 永遠計算出完全一致的 `member_sk`，大幅簡化冪等性驗證。
 - **品質清洗與無異動抑制**：
   - 解決 30 位會員於 `2026-04-30` 的同日等級衝突（暫採高階等級並設 `has_source_conflict = 1`，詳見品質報告）。
   - 保護 2 位 `真實縣市 → N/A` 萃取退化會員（`M004313`、`M007687`），沿用前次有效縣市。
-  - 抑制 **201 筆**無實質追蹤屬性變化的連續快照，最終 `dim_member` 為 **8,799 列**（8,000 位會員；7,201 人 1 版、799 人 2 版）。
-  - 完整性實測結果：`is_current <> 1` 會員數 = **0**、區間重疊數 = **0**、相鄰版本日期斷層數 = **0**。
-- **Point-in-Time Join 價值量化**：`fact_order` 嚴格以 `order_date_tw BETWEEN effective_start_date AND effective_end_date` 對應下單當下之 `member_sk`。全量 111,970 筆有效訂單中，高達 **7,426 筆（2,047,353,056.79 TWD，超過 20.4 億 TWD）** 係發生於會員升等／遷居之前；若誤以 `is_current = 1` 關聯，這 7,426 筆歷史訂單（含 `day2` 遲到的 6 筆 6 月份訂單）將全數錯歸新會員等級。
+  - 以 `attr_hash` 比對抑制 **201 筆**無實質追蹤屬性變化的連續快照，最終 `dim_member` 為 **8,799 列**（8,000 位會員；7,201 人 1 版、799 人 2 版）。
+- **5 條自動化 SQL 不變量斷言**（見 [`part_a/sql/scd2_invariants.sql`](../sql/scd2_invariants.sql)，可透過 `--verify-scd2` 執行，全數 **0 違規 PASS**）：
+  1. `[SCD2-01]` 每位會員恰好只有 1 筆 `is_current = 1`（`0` 違規）。
+  2. `[SCD2-02]` 相鄰版本 `effective_to = LEAD(effective_from)` 且末版 `effective_to = '9999-12-31'`（`0` 重疊、`0` 斷層）。
+  3. `[SCD2-03]` 相鄰版本 `attr_hash <> LAG(attr_hash)`，確保零無意義版本膨脹（`0` 違規）。
+  4. `[SCD2-04]` `member_sk` 非空且唯一（`0` 違規）。
+  5. `[SCD2-05]` `fact_order` 以左閉右開條件 `order_date >= effective_from AND order_date < effective_to` 重跑 SQL PIT Join，驗證 111,970 筆訂單 **0 筆膨脹、0 筆漏接、100% 吻合儲存之 `member_sk`**。
+- **Point-in-Time Join 價值量化與 Early-Arriving Fact 策略**：
+  - 全量 111,970 筆有效訂單中，高達 **7,426 筆（2,047,353,056.79 TWD，超過 20.4 億 TWD）** 係發生於會員升等／遷居之前；若誤以 `is_current = 1` 關聯，這 7,426 筆歷史訂單（含 `day2` 遲到的 6 筆 6 月份訂單）將全數錯歸新會員等級。
+  - *Early-Arriving Fact 防禦考量*：本資料集全部 8,000 位會員均具 `2026-04-30` 初始快照，且全部訂單 `order_date_tw >= 2026-05-01`，故無早於首版快照之訂單（0 筆）；若未來生產環境遇到 `order_date < 最早 extract_date`，標準策略為將首版會員之 `effective_from` 回推至 `register_date`（或 `'1900-01-01'`），或在會員完全缺席時比照 `dim_product` 採 Inferred / Unknown 維度鍵。
 
 ---
 

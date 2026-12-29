@@ -47,32 +47,32 @@ def _load_lookup_maps(conn: sqlite3.Connection) -> tuple[dict, dict, dict]:
         for r in conn.execute("SELECT product_id, product_sk, base_price_twd, is_inferred FROM dim_product").fetchall()
     }
 
-    member_intervals: dict[str, list[tuple[str, str, int]]] = {}
+    member_intervals: dict[str, list[tuple[str, str, str]]] = {}
     for r in conn.execute(
         """
-        SELECT member_id, effective_start_date, effective_end_date, member_sk
+        SELECT member_id, effective_from, effective_to, member_sk
         FROM dim_member
-        ORDER BY member_id, effective_start_date
+        ORDER BY member_id, effective_from
         """
     ).fetchall():
         member_intervals.setdefault(r["member_id"], []).append(
-            (r["effective_start_date"], r["effective_end_date"], int(r["member_sk"]))
+            (r["effective_from"], r["effective_to"], str(r["member_sk"]))
         )
 
     return fx_map, product_map, member_intervals
 
 
 def _resolve_member_sk_pit(
-    member_intervals: dict[str, list[tuple[str, str, int]]],
+    member_intervals: dict[str, list[tuple[str, str, str]]],
     member_id: str,
     order_date_tw: str,
-) -> int:
-    """Point-in-Time SCD Type 2 lookup: find member_sk active on order_date_tw."""
+) -> str:
+    """Point-in-Time SCD Type 2 lookup using half-open interval [effective_from, effective_to)."""
     intervals = member_intervals.get(member_id)
     if not intervals:
         raise ValueError(f"Referential integrity error: member_id '{member_id}' not found in dim_member")
     for start_d, end_d, sk in intervals:
-        if start_d <= order_date_tw <= end_d:
+        if start_d <= order_date_tw < end_d:
             return sk
     raise ValueError(
         f"SCD2 coverage error: no dim_member version for member_id='{member_id}' on order_date='{order_date_tw}'"

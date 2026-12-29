@@ -7,8 +7,16 @@ import unittest
 from pathlib import Path
 
 from part_a.src.db import compute_warehouse_snapshot, get_connection, init_schema
-from part_a.src.dims import build_dim_date, build_dim_member, build_dim_product, load_fx_rates
+from part_a.src.dims import (
+    build_dim_date,
+    build_dim_member,
+    build_dim_product,
+    load_fx_rates,
+    make_member_attr_hash,
+    make_member_sk,
+)
 from part_a.src.fact_orders import load_order_batch
+from part_a.src.pipeline import run_scd2_invariants
 
 
 def _write_bom_csv(path: Path, header: str, rows: list[str]) -> Path:
@@ -87,16 +95,25 @@ class TestPartAPipeline(unittest.TestCase):
         self.tmpdir.cleanup()
 
     def test_dim_member_scd2_integrity_and_cleaning(self) -> None:
-        """Verify SCD2 intervals, conflict tie-breaker, birth_date backfill, N/A handling, and suppression."""
-        # M1: 3 contiguous versions
+        """Verify half-open SCD2 intervals [from, to), attr_hash, deterministic SK, conflict tie-breaker, and 5 invariants."""
+        # M1: 3 contiguous half-open versions [effective_from, effective_to)
         m1 = self.conn.execute(
-            "SELECT member_level, city, effective_start_date, effective_end_date, is_current, version_num "
+            "SELECT member_sk, member_level, city, attr_hash, effective_from, effective_to, is_current, version_num "
             "FROM dim_member WHERE member_id='M000001' ORDER BY version_num"
         ).fetchall()
         self.assertEqual(len(m1), 3)
-        self.assertEqual(tuple(m1[0]), ("一般", "台北市", "2026-04-30", "2026-05-30", 0, 1))
-        self.assertEqual(tuple(m1[1]), ("銀卡", "台北市", "2026-05-31", "2026-06-29", 0, 2))
-        self.assertEqual(tuple(m1[2]), ("金卡", "新北市", "2026-06-30", "9999-12-31", 1, 3))
+        self.assertEqual(
+            tuple(m1[0]),
+            (make_member_sk("M000001", "2026-04-30"), "一般", "台北市", make_member_attr_hash("一般", "台北市"), "2026-04-30", "2026-05-31", 0, 1),
+        )
+        self.assertEqual(
+            tuple(m1[1]),
+            (make_member_sk("M000001", "2026-05-31"), "銀卡", "台北市", make_member_attr_hash("銀卡", "台北市"), "2026-05-31", "2026-06-30", 0, 2),
+        )
+        self.assertEqual(
+            tuple(m1[2]),
+            (make_member_sk("M000001", "2026-06-30"), "金卡", "新北市", make_member_attr_hash("金卡", "新北市"), "2026-06-30", "9999-12-31", 1, 3),
+        )
 
         # M2: conflict resolved to highest (白金), has_source_conflict=1, 06-30 no-change suppressed
         m2 = self.conn.execute(
@@ -107,7 +124,7 @@ class TestPartAPipeline(unittest.TestCase):
 
         # M3: birth_date 1900-01-01 recovered to 1988-08-08, no fake SCD2 version split
         m3 = self.conn.execute(
-            "SELECT birth_date, effective_start_date, effective_end_date FROM dim_member WHERE member_id='M000003'"
+            "SELECT birth_date, effective_from, effective_to FROM dim_member WHERE member_id='M000003'"
         ).fetchall()
         self.assertEqual(len(m3), 1)
         self.assertEqual(tuple(m3[0]), ("1988-08-08", "2026-04-30", "9999-12-31"))
@@ -117,20 +134,45 @@ class TestPartAPipeline(unittest.TestCase):
         self.assertEqual(len(m4), 1)
         self.assertEqual(m4[0]["city"], "台北市")
 
-        # M5: N/A -> 高雄市 creates 2 versions; unrecoverable 1900-01-01 -> NULL
+        # M5: N/A -> 高雄市 creates 2 half-open versions; unrecoverable 1900-01-01 -> NULL
         m5 = self.conn.execute(
-            "SELECT city, birth_date, effective_start_date, effective_end_date "
+            "SELECT city, birth_date, effective_from, effective_to "
             "FROM dim_member WHERE member_id='M000005' ORDER BY version_num"
         ).fetchall()
         self.assertEqual(len(m5), 2)
-        self.assertEqual(tuple(m5[0]), (None, None, "2026-04-30", "2026-05-30"))
+        self.assertEqual(tuple(m5[0]), (None, None, "2026-04-30", "2026-05-31"))
         self.assertEqual(tuple(m5[1]), ("高雄市", None, "2026-05-31", "9999-12-31"))
 
-        # Every member has exactly 1 is_current=1 row
-        curr_cnts = self.conn.execute(
-            "SELECT member_id, SUM(is_current) AS s FROM dim_member GROUP BY member_id HAVING s <> 1"
-        ).fetchall()
-        self.assertEqual(curr_cnts, [])
+        # Stateless deterministic SK test: rebuilding with an earlier new member M000000 keeps M000001's SKs unchanged!
+        sk_m1_before = [r["member_sk"] for r in m1]
+        mem_with_m0 = _write_bom_csv(
+            self.tmp / "members_with_m0.csv",
+            "member_id,member_name,member_level,city,birth_date,register_date,extract_date",
+            [
+                "M000000,先來客,一般,台北市,1991-01-01,2018-01-01,2026-04-30",
+                "M000001,王小明,一般,台北市,1990-01-01,2020-01-01,2026-04-30",
+                "M000001,王小明,銀卡,台北市,1990-01-01,2020-01-01,2026-05-31",
+                "M000001,王小明,金卡,新北市,1990-01-01,2020-01-01,2026-06-30",
+            ],
+        )
+        conn2 = get_connection(self.tmp / "test_wh_stateless.db")
+        try:
+            init_schema(conn2)
+            build_dim_member(conn2, mem_with_m0)
+            sk_m1_after = [
+                r["member_sk"]
+                for r in conn2.execute(
+                    "SELECT member_sk FROM dim_member WHERE member_id='M000001' ORDER BY version_num"
+                ).fetchall()
+            ]
+            self.assertEqual(sk_m1_before, sk_m1_after)
+        finally:
+            conn2.close()
+
+        # Run all 5 SQL SCD2 invariant assertions
+        inv = run_scd2_invariants(self.conn)
+        self.assertEqual(len(inv), 5)
+        self.assertTrue(all(x["passed"] for x in inv))
 
     def test_timestamp_currency_coupon_orphan_and_quarantine(self) -> None:
         """Verify UTC midnight shift FX, slash naive TZ, NTD, coupon=-1, orphan product, 1000x & negative quarantine."""
@@ -209,6 +251,9 @@ class TestPartAPipeline(unittest.TestCase):
             "order_id,member_id,product_id,channel,order_status,quantity,currency,amount,coupon_discount,order_created_at,departure_date,updated_at",
             [
                 "ORD00000001,M000001,P00001,web,created,1,TWD,50000.0,0.0,2026-05-15T10:00:00+08:00,2026-08-01,2026-05-15T11:00:00+08:00",
+                # Exact half-open boundary test: 2026-05-30 -> v1 (一般), 2026-05-31 -> v2 (銀卡) with zero inflation!
+                "ORD00000002,M000001,P00001,web,paid,1,TWD,50000.0,0.0,2026-05-30T23:59:59+08:00,2026-08-01,2026-05-31T01:00:00+08:00",
+                "ORD00000003,M000001,P00001,web,paid,1,TWD,50000.0,0.0,2026-05-31T00:00:00+08:00,2026-08-01,2026-05-31T01:00:00+08:00",
                 "ORD00000006,M000001,P00002,web,cancelled,1,TWD,20000.0,0.0,2026-05-15T11:00:00+08:00,2026-06-01,2026-05-16T11:00:00+08:00",
                 "ORD00000004,M000003,P00001,電銷,paid,1,TWD,50000000.0,200.0,2026-05-15T15:00:00+08:00,2026-08-15,2026-05-16T10:00:00+08:00",
             ],
@@ -282,8 +327,15 @@ class TestPartAPipeline(unittest.TestCase):
             ).fetchall()
         }
         self.assertEqual(pit["ORD00000001"], ("一般", "台北市", 1.0))
+        self.assertEqual(pit["ORD00000002"], ("一般", "台北市", 1.0))  # 2026-05-30 -> v1 [04-30, 05-31)
+        self.assertEqual(pit["ORD00000003"], ("銀卡", "台北市", 1.0))  # 2026-05-31 -> v2 [05-31, 06-30)
         self.assertEqual(pit["ORD00000020"], ("銀卡", "台北市", 31.5))  # June rate & June level!
         self.assertEqual(pit["ORD00000010"], ("金卡", "新北市", 30.5))  # July rate & July level!
+
+        # Verify all 5 SQL SCD2 invariants pass (including SCD2-05 non-inflation PIT join on fact_order!)
+        inv = run_scd2_invariants(self.conn)
+        self.assertEqual(len(inv), 5)
+        self.assertTrue(all(x["passed"] for x in inv))
 
         # Idempotency check: take full cryptographic snapshot, then re-run day3, day2, AND out-of-order day1!
         snap_before = compute_warehouse_snapshot(self.conn)

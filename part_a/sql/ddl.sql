@@ -86,28 +86,30 @@ CREATE TABLE IF NOT EXISTS dim_product (
     is_inferred         INTEGER NOT NULL DEFAULT 0 CHECK (is_inferred IN (0, 1))
 );
 
--- SCD Type 2 Member Dimension
--- Tracked SCD2 attributes: member_level, city
+-- SCD Type 2 Member Dimension (Half-Open Interval [effective_from, effective_to))
+-- Tracked SCD2 attributes: member_level, city (hashed into attr_hash for change detection & SQL audit)
 -- Type 1 attributes: member_name, birth_date (1900-01-01 -> NULL & backfilled), register_date
+-- Deterministic Surrogate Key: member_sk = SHA-256(member_id || '|' || effective_from)[:32]
 CREATE TABLE IF NOT EXISTS dim_member (
-    member_sk            INTEGER NOT NULL PRIMARY KEY,
+    member_sk            TEXT    NOT NULL PRIMARY KEY,
     member_id            TEXT    NOT NULL,
     member_name          TEXT    NOT NULL,
     member_level         TEXT    NOT NULL,
     city                 TEXT,                     -- NULL when 'N/A'
     birth_date           TEXT,                     -- NULL when '1900-01-01' & unrecoverable
     register_date        TEXT    NOT NULL,
-    effective_start_date TEXT    NOT NULL,         -- YYYY-MM-DD inclusive
-    effective_end_date   TEXT    NOT NULL,         -- YYYY-MM-DD inclusive ('9999-12-31' for current)
+    attr_hash            TEXT    NOT NULL,         -- SHA-256(member_level || '|' || COALESCE(city, '__NULL__'))[:32]
+    effective_from       TEXT    NOT NULL,         -- YYYY-MM-DD inclusive ([)
+    effective_to         TEXT    NOT NULL,         -- YYYY-MM-DD exclusive ()); '9999-12-31' for current
     is_current           INTEGER NOT NULL CHECK (is_current IN (0, 1)),
     version_num          INTEGER NOT NULL CHECK (version_num >= 1),
     has_source_conflict  INTEGER NOT NULL DEFAULT 0 CHECK (has_source_conflict IN (0, 1)),
-    UNIQUE (member_id, effective_start_date),
-    CHECK (effective_start_date <= effective_end_date)
+    UNIQUE (member_id, effective_from),
+    CHECK (effective_from < effective_to)
 );
 
 CREATE INDEX IF NOT EXISTS idx_dim_member_pit
-    ON dim_member (member_id, effective_start_date, effective_end_date);
+    ON dim_member (member_id, effective_from, effective_to);
 
 CREATE INDEX IF NOT EXISTS idx_dim_member_current
     ON dim_member (member_id, is_current);
@@ -118,7 +120,7 @@ CREATE INDEX IF NOT EXISTS idx_dim_member_current
 
 CREATE TABLE IF NOT EXISTS fact_order (
     order_id             TEXT    NOT NULL PRIMARY KEY,
-    member_sk            INTEGER NOT NULL REFERENCES dim_member (member_sk),
+    member_sk            TEXT    NOT NULL REFERENCES dim_member (member_sk),
     product_sk           INTEGER NOT NULL REFERENCES dim_product (product_sk),
     order_date_key       INTEGER NOT NULL REFERENCES dim_date (date_key),
     departure_date_key   INTEGER NOT NULL REFERENCES dim_date (date_key),
@@ -153,7 +155,7 @@ CREATE INDEX IF NOT EXISTS idx_fact_order_status     ON fact_order (order_status
 -- Pending Finance & OMS confirmation so fact_order remains safe for direct BI aggregation.
 CREATE TABLE IF NOT EXISTS fact_order_quarantine (
     order_id                TEXT    NOT NULL PRIMARY KEY,
-    member_sk               INTEGER NOT NULL REFERENCES dim_member (member_sk),
+    member_sk               TEXT    NOT NULL REFERENCES dim_member (member_sk),
     product_sk              INTEGER NOT NULL REFERENCES dim_product (product_sk),
     order_date_key          INTEGER NOT NULL REFERENCES dim_date (date_key),
     departure_date_key      INTEGER NOT NULL REFERENCES dim_date (date_key),

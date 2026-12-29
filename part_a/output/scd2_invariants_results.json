@@ -1,0 +1,32 @@
+[
+  {
+    "code": "SCD2-01",
+    "title": "Every member must have exactly 1 current record (is_current = 1)",
+    "violation_count": 0,
+    "passed": true
+  },
+  {
+    "code": "SCD2-02",
+    "title": "Half-open intervals [effective_from, effective_to) must have zero overlaps and zero gaps",
+    "violation_count": 0,
+    "passed": true
+  },
+  {
+    "code": "SCD2-03",
+    "title": "Adjacent versions must have a genuine tracked attribute change (no version bloat)",
+    "violation_count": 0,
+    "passed": true
+  },
+  {
+    "code": "SCD2-04",
+    "title": "Deterministic surrogate key member_sk must be non-null, non-empty, and unique",
+    "violation_count": 0,
+    "passed": true
+  },
+  {
+    "code": "SCD2-05",
+    "title": "Point-in-Time Join non-inflation & exact key match on fact_order",
+    "violation_count": 0,
+    "passed": true
+  }
+]
