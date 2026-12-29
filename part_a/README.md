@@ -13,10 +13,10 @@ part_a/
 │   ├── implementation_plan.md         # Part A 實作計畫與已確認之設計決策
 │   ├── walkthrough.md                 # Part A 實作與驗證總結 (Walkthrough)
 │   ├── model_design.md                # A-1 星型模型設計說明＋A-2 增量處理策略
-│   └── data_quality_report.md         # A-3 資料品質檢核報告（17 項問題、SQL 查詢與待業務確認量化）
+│   └── data_quality_report.md         # A-3 資料品質檢核報告（19 項議題＋6 項待業務確認量化＋零異常負面證據清單）
 ├── sql/
 │   ├── ddl.sql                        # SQLite 星型數倉、隔離表、稽核表與 BI 視圖 DDL
-│   ├── dq_checks.sql                  # 對應 A-3 全部 17 項品質問題之可執行 SQL 查詢
+│   ├── dq_checks.sql                  # 對應 A-3 全部 20 項可執行 SQL 品質與零異常檢核查詢
 │   └── scd2_invariants.sql            # 5 條強制執行之 dim_member SCD Type 2 不變量 SQL 斷言
 ├── src/
 │   ├── config.py                      # 路徑、常數與暫採業務假設策略設定 (PipelinePolicy)
@@ -31,7 +31,7 @@ part_a/
     ├── warehouse.db                   # SQLite 星型資料倉儲（.gitignore 排除，可由下方指令重建）
     ├── idempotency_proof.json         # 機器可驗證之冪等重跑 Checksum 證明檔
     ├── scd2_invariants_results.json   # 5 條 SCD2 不變量斷言驗證結果（全數 0 違規）
-    ├── dq_checks_results.json         # 17 項 DQ SQL 查詢執行結果
+    ├── dq_checks_results.json         # 20 項 DQ SQL 查詢執行結果
     └── csv/                           # 匯出之 7 張核心與稽核表 CSV（.gitignore 排除，可由下方指令重建）
 ```
 
@@ -49,7 +49,7 @@ part_a/
    ```powershell
    python -m unittest discover -s part_a/tests -v
    ```
-2. **從零重建數倉、依序執行 `base → day1 → day2 → day3`、執行冪等重跑驗證、5 條 SCD2 不變量斷言、17 項 DQ SQL 檢核並匯出 CSV**：
+2. **從零重建數倉、依序執行 `base → day1 → day2 → day3`、執行冪等重跑驗證、5 條 SCD2 不變量斷言、20 項 DQ SQL 檢核並匯出 CSV**：
    ```powershell
    python -m part_a.src.pipeline --fresh --run-all --verify-idempotency --verify-scd2 --verify-dq
    ```
@@ -122,6 +122,6 @@ part_a/
 ## 5. 延伸文件導覽
 
 - **模型設計與增量策略詳解**：[`docs/model_design.md`](docs/model_design.md)
-- **資料品質檢核報告（17 項問題＋SQL＋待業務確認量化）**：[`docs/data_quality_report.md`](docs/data_quality_report.md)
+- **資料品質檢核報告（19 項議題＋6 項待業務確認量化＋零異常清單）**：[`docs/data_quality_report.md`](docs/data_quality_report.md)
 - **實作計畫與決策紀錄**：[`docs/implementation_plan.md`](docs/implementation_plan.md)
 - **實作與驗證總結 (Walkthrough)**：[`docs/walkthrough.md`](docs/walkthrough.md)

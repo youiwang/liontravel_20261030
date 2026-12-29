@@ -8,7 +8,7 @@
 
 - **SQL 定義與稽核查詢**
   - [`ddl.sql`](../sql/ddl.sql)：SQLite 星型數倉（`dim_date`、`dim_product`、`dim_member` SCD2、`fact_order`）、財務異常隔離表（`fact_order_quarantine`）、參考與暫存層（`ref_fx_rates`、`stg_orders_raw`、`stg_members_raw`）、治理稽核表（`dq_anomaly_log`、`etl_batch_audit`）及視圖（`vw_fact_order_all`、`vw_order_bi_enriched`）。
-  - [`dq_checks.sql`](../sql/dq_checks.sql)：對應 A-3 全部 17 項品質與語意議題之可執行 SQL 偵測查詢集。
+  - [`dq_checks.sql`](../sql/dq_checks.sql)：對應 A-3 全部 20 項可執行 SQL 品質偵測與零異常負面證據查詢集。
   - [`scd2_invariants.sql`](../sql/scd2_invariants.sql)：5 條強制執行之 `dim_member` SCD Type 2 不變量 SQL 斷言（唯一現行版、左閉右開無重疊無斷層、相鄰版本 `attr_hash` 必異動、確定性代理鍵非空唯一、`fact_order` PIT Join 無膨脹且完全吻合）。
 - **Python + SQLite ETL 管線（零額外套件依賴）**
   - [`config.py`](../src/config.py)：路徑、常數與可切換之暫採業務策略 (`PipelinePolicy`)。
@@ -22,7 +22,7 @@
 - **交付文件**
   - [`README.md`](../README.md)：快速重現指令、數倉產出摘要與完整冪等重跑證明表格。
   - [`model_design.md`](model_design.md)：A-1 星型模型設計說明（含 ERD）＋ A-2 增量處理策略（含流程圖與 8 類增量情境）。
-  - [`data_quality_report.md`](data_quality_report.md)：A-3 完整資料品質檢核報告（5 項「待業務確認」含對象／問題／量化影響對照表＋12 項工程修復＋2 項結構觀察＋對帳平衡表）。
+  - [`data_quality_report.md`](data_quality_report.md)：A-3 完整資料品質檢核報告（6 項「待業務確認」固定 4 欄結構＋13 項工程修復＋2 項結構觀察＋9 項零異常負面證據清單＋對帳平衡表）。
   - [`implementation_plan.md`](implementation_plan.md)：定案之實作計畫文件。
 - **機器可驗證產出 (`part_a/output/`)**
   - [`idempotency_proof.json`](../output/idempotency_proof.json)、[`scd2_invariants_results.json`](../output/scd2_invariants_results.json)、[`dq_checks_results.json`](../output/dq_checks_results.json)（另執行管線可於本地即時重建 `warehouse.db` 與 7 張 CSV 檔）。
@@ -55,4 +55,4 @@
     - `after_day1_out_of_order_replay`: **PASS**
     - `after_dimensions_rerun`: **PASS**
     - 全 5 張核心與維度表重跑前後 SHA-256 100% 一致（`fact_order`: `67e25d1aa246558239640d1a2b442c0731bedacec150cbd4d67c36a0179b5292`、`dim_member`: `2e60582e90ffdbbac0002eb6bbefc57903ffd57dfa5c3c05e8875a9480d0538d`）。
-  - **17 項 SQL 品質檢核 (`dq_checks.sql`)**：全數成功執行並與 [`data_quality_report.md`](data_quality_report.md) 數據逐筆吻合。
+  - **20 項 SQL 品質檢核 (`dq_checks.sql`)**：全數成功執行（含 `[DQ-18]` 匯率基準日敏感度、`[DQ-19]` 本幣 `TWD` 缺漏與 `[DQ-20]` 9 項零異常負面證據）並與 [`data_quality_report.md`](data_quality_report.md) 數據逐筆吻合。

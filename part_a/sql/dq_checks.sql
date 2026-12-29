@@ -326,3 +326,56 @@ SELECT
 FROM stg_orders_raw s
 LEFT JOIN ref_fx_rates fx_ord ON s.created_date_tw = fx_ord.rate_date AND s.norm_currency = fx_ord.currency
 LEFT JOIN ref_fx_rates fx_upd ON s.updated_date_tw = fx_upd.rate_date AND s.norm_currency = fx_upd.currency;
+
+-- [DQ-18] [PENDING BUSINESS] FX conversion date sensitivity: order_date vs updated_date (ffill) vs departure_date (ffill)
+SELECT
+    COUNT(*) AS total_clean_orders,
+    SUM(CASE WHEN f.original_currency <> 'TWD' THEN 1 ELSE 0 END) AS fx_orders,
+    SUM(CASE WHEN f.original_currency <> 'TWD' AND od.full_date <> ud.full_date THEN 1 ELSE 0 END) AS fx_orders_order_ne_updated,
+    SUM(CASE WHEN f.original_currency <> 'TWD' AND ud.full_date > '2026-07-03' THEN 1 ELSE 0 END) AS fx_orders_updated_need_ffill,
+    SUM(CASE WHEN f.original_currency <> 'TWD' AND dd.full_date > '2026-07-03' THEN 1 ELSE 0 END) AS fx_orders_dep_need_ffill,
+    ROUND(SUM(f.gross_amount_twd), 2) AS sum_order_date_twd,
+    ROUND(SUM(ROUND(f.original_amount * fxu.rate_to_twd, 2)), 2) AS sum_updated_date_ffill_twd,
+    ROUND(SUM(ROUND(f.original_amount * fxu.rate_to_twd, 2) - f.gross_amount_twd), 2) AS updated_vs_order_net_diff_twd,
+    ROUND(SUM(ABS(ROUND(f.original_amount * fxu.rate_to_twd, 2) - f.gross_amount_twd)), 2) AS updated_vs_order_abs_diff_twd,
+    ROUND(SUM(ROUND(f.original_amount * fxd.rate_to_twd, 2)), 2) AS sum_dep_date_ffill_twd,
+    ROUND(SUM(ROUND(f.original_amount * fxd.rate_to_twd, 2) - f.gross_amount_twd), 2) AS dep_vs_order_net_diff_twd,
+    ROUND(SUM(ABS(ROUND(f.original_amount * fxd.rate_to_twd, 2) - f.gross_amount_twd)), 2) AS dep_vs_order_abs_diff_twd
+FROM fact_order f
+JOIN dim_date od ON f.order_date_key = od.date_key
+JOIN dim_date ud ON f.updated_date_key = ud.date_key
+JOIN dim_date dd ON f.departure_date_key = dd.date_key
+JOIN ref_fx_rates fxu
+  ON fxu.currency = f.original_currency
+ AND fxu.rate_date = CASE WHEN ud.full_date > '2026-07-03' THEN '2026-07-03' ELSE ud.full_date END
+JOIN ref_fx_rates fxd
+  ON fxd.currency = f.original_currency
+ AND fxd.rate_date = CASE WHEN dd.full_date > '2026-07-03' THEN '2026-07-03' ELSE dd.full_date END;
+
+-- [DQ-19] fx_rates.csv missing home currency TWD (impact if TWD=1.0 is not explicitly injected)
+SELECT
+    COUNT(*) AS twd_clean_orders_incl_ntd,
+    ROUND(SUM(gross_amount_twd), 2) AS twd_clean_gross_twd,
+    ROUND(SUM(gross_amount_twd) * 100.0 / (SELECT SUM(gross_amount_twd) FROM fact_order), 2) AS pct_of_total_gmv
+FROM fact_order
+WHERE original_currency = 'TWD';
+
+-- [DQ-20] Verified clean checks (negative evidence: expected 0 violations across all checks)
+SELECT
+    (SELECT COUNT(*) FROM (
+        SELECT source_file, order_id, updated_at_tw, COUNT(*) c
+        FROM stg_orders_raw GROUP BY source_file, order_id, updated_at_tw HAVING c > 1
+    )) AS same_order_same_updated_at_conflicts,
+    (SELECT COUNT(*) FROM stg_orders_raw WHERE raw_amount = 0) AS zero_amount_rows,
+    (SELECT COUNT(*) FROM stg_orders_raw WHERE quantity <= 0) AS non_positive_quantity_rows,
+    (SELECT COUNT(*) FROM stg_orders_raw WHERE departure_date < created_date_tw) AS departure_before_order_rows,
+    (SELECT COUNT(*) FROM stg_orders_raw WHERE updated_at_tw < created_at_tw) AS updated_before_created_rows,
+    (SELECT COUNT(*) FROM stg_orders_raw s LEFT JOIN (SELECT DISTINCT member_id FROM stg_members_raw) m ON s.member_id = m.member_id WHERE m.member_id IS NULL) AS orphan_member_order_rows,
+    (SELECT COUNT(*) FROM dim_product WHERE is_inferred = 0 AND (base_price_twd <= 0 OR trip_days <= 0)) AS invalid_master_product_rows,
+    (SELECT COUNT(*) FROM ref_fx_rates WHERE (currency = 'USD' AND (rate_to_twd < 20 OR rate_to_twd > 45)) OR (currency = 'JPY' AND (rate_to_twd < 0.1 OR rate_to_twd > 0.4)) OR rate_to_twd <= 0) AS abnormal_fx_rate_rows,
+    (SELECT COUNT(*) FROM (
+        SELECT d.full_date
+        FROM dim_date d
+        LEFT JOIN ref_fx_rates fx ON d.full_date = fx.rate_date AND fx.currency = 'USD'
+        WHERE d.full_date BETWEEN '2026-04-28' AND '2026-07-03' AND fx.rate_to_twd IS NULL
+    )) AS fx_weekend_or_holiday_gaps;

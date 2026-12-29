@@ -249,5 +249,53 @@
         "missing_fx_on_updated_date": 1859
       }
     ]
+  },
+  {
+    "code": "DQ-18",
+    "title": "[PENDING BUSINESS] FX conversion date sensitivity: order_date vs updated_date (ffill) vs departure_date (ffill)",
+    "rows": [
+      {
+        "total_clean_orders": 111970,
+        "fx_orders": 37287,
+        "fx_orders_order_ne_updated": 30993,
+        "fx_orders_updated_need_ffill": 1850,
+        "fx_orders_dep_need_ffill": 29377,
+        "sum_order_date_twd": 30514924554.45,
+        "sum_updated_date_ffill_twd": 30508947306.03,
+        "updated_vs_order_net_diff_twd": -5977248.42,
+        "updated_vs_order_abs_diff_twd": 28886037.36,
+        "sum_dep_date_ffill_twd": 30451193443.46,
+        "dep_vs_order_net_diff_twd": -63731110.99,
+        "dep_vs_order_abs_diff_twd": 154950284.33
+      }
+    ]
+  },
+  {
+    "code": "DQ-19",
+    "title": "fx_rates.csv missing home currency TWD (impact if TWD=1.0 is not explicitly injected)",
+    "rows": [
+      {
+        "twd_clean_orders_incl_ntd": 74683,
+        "twd_clean_gross_twd": 20368872502.0,
+        "pct_of_total_gmv": 66.75
+      }
+    ]
+  },
+  {
+    "code": "DQ-20",
+    "title": "Verified clean checks (negative evidence: expected 0 violations across all checks)",
+    "rows": [
+      {
+        "same_order_same_updated_at_conflicts": 0,
+        "zero_amount_rows": 0,
+        "non_positive_quantity_rows": 0,
+        "departure_before_order_rows": 0,
+        "updated_before_created_rows": 0,
+        "orphan_member_order_rows": 0,
+        "invalid_master_product_rows": 0,
+        "abnormal_fx_rate_rows": 0,
+        "fx_weekend_or_holiday_gaps": 0
+      }
+    ]
   }
 ]
